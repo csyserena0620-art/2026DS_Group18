@@ -75,8 +75,8 @@ git push --force-with-lease     # 只能對自己的分支這樣做
 |---|---|
 | A | 輪流指定 B～E 中與改動最相關的人 |
 | B | D |
-| C | E |
-| D | B |
+| C | B（C 也會改到 `crawler/`） |
+| D | E（E 的探索面板會用到 D 的 DecisionTree） |
 | E | C |
 | 任何改到 `logic/`、`model/`、`config/` 的 PR | 另外加 A |
 
@@ -108,6 +108,13 @@ PR 模板（`.github/pull_request_template.md`）：
 - AI 產生的程式碼**由你負責**：合併前要讀懂，demo 與報告時要能解釋。
 - 不要讓 AI 修改其他人的套件或合約；若 AI 認為合約需要修改，先在群組提出。
 - 不要把 API 金鑰、密碼、個人資料貼給 AI 或寫進 repo。
+
+**省 token 的做法**
+
+- **每個任務開一個新對話**：對話越長，每一輪越貴。
+- **不要讓 AI 打開整份網頁快照**：`fixtures/` 內的 `.html` 很大，請 AI 只看 `index.json` 或只讀前幾十行。
+- **指定 AI 只看某些檔案**：例如「只看 `query/QueryParser.java` 和它的測試」，不要說「讀整個專案」。
+- **前端修改一次講完**：把要改的地方一次列出來，不要一次只改一點。
 
 ## 7. 版本標記
 

@@ -7,7 +7,7 @@
 
 你是我的結對程式設計夥伴。我們是資料結構課第 18 組，要做「樂團資訊搜尋引擎」（Spring Boot 4.1.1、Java 21、Maven）。專案在 `band-search/`，介面合約在 `band-search/docs/plan/01-architecture.md`，分支規則在 `band-search/CONTRIBUTING.md`。
 
-我是角色 C，負責 `com.group18.band.query` 套件、`src/test/resources/fixtures/golden/` 與人工驗算表。這個套件是**純 Java**，不可使用 Spring 註解。類別空殼已存在，請依 §6.2 的簽章實作，**不可更改公開簽章**，也不可修改其他套件。
+我是角色 C，負責 `com.group18.band.query` 套件、`crawler/FixtureFetcher.java`、`crawler/HybridFetcher.java`、`src/main/resources/fixtures/`（網頁快照，`README.md` 調查表除外）、`src/test/resources/fixtures/golden/` 與人工驗算表。這些都是**純 Java**，不可使用 Spring 註解。類別空殼已存在，請依 §6.1、§6.2 的簽章實作，**不可更改公開簽章**，也不可修改其他類別（`crawler/` 的其他類別屬於 B）。
 
 ## 任務 0：人工驗算表（分支 `docs/c-golden-sheet`）
 建立 `band-search/docs/plan/golden-cases.md`，列出 8～10 個可以手算的案例，每個案例寫出輸入、預期關鍵字清單（含權重與順序）、預期分數。必須包含：
@@ -32,6 +32,13 @@
 
 ## 任務 3：Golden 測試網頁（分支 `test/c-golden-fixtures`）
 在 `src/test/resources/fixtures/golden/` 手寫 3 個小 HTML 和 `index.json`：根頁 `https://golden.test/`（正文命中可算出 5 分，並連到兩個子頁）、`https://golden.test/a`（= 11 分）、`https://golden.test/b`（= 9 分）。網頁內放一段 `<script>` 和 `<style>`，裡面也寫關鍵字，用來確認這些內容**不會**被計分。在 `golden-cases.md` 註明每頁預期分數，A 的整合測試會用到。
+
+## 任務 4：快照讀取器與網頁快照（分支 `feat/c-fixture-fetcher`）
+1. `FixtureFetcher(classpathDir)`：讀 classpath `<dir>/index.json`（`{ "正規化網址": "檔名.html" }`，可用 Spring Boot 內含的 Jackson 解析），再讀對應的 HTML 檔（UTF-8）；網址不在 index 或檔案不存在時拋 `FetchException`。
+2. `HybridFetcher(primary, fallback)`：先呼叫 primary，拋 `FetchException` 時改用 fallback；兩者都失敗才拋例外（訊息包含兩邊的原因）。
+3. 單元測試用 `src/test/resources/fixtures/unit/` 內 2～3 個很小的 HTML；HybridFetcher 用兩個假的 `HtmlFetcher`（lambda）測試，**不可連網**。
+4. 等 B 完成 `src/main/resources/fixtures/README.md`（網址調查表）後，依表中「改用快照」的網址，**在自己的瀏覽器**另存網頁（只要 HTML），放到 `src/main/resources/fixtures/`，檔名用英文（例如 `wiki-sunset-rollercoaster.html`），並更新 `index.json`。網址要先經過 `UrlNormalizer.normalize` 的規則（小寫 host、移除 #fragment）。
+5. **省 token**：不要叫 AI 打開或貼出整份快照 HTML，只讓它讀 `index.json` 或用指令看檔案大小。單一快照超過 1 MB 時，請手動刪掉 `<script>`、`<style>` 區塊再存。
 
 ## 共同規則
 - 測試不可連網。

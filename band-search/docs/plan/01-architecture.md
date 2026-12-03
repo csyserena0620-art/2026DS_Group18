@@ -37,16 +37,17 @@ band-search/
 │  ├─ model/       共用 record（DTO）         (A)  ← 合約，凍結
 │  ├─ presentation/ SearchController, ApiExceptionHandler           (A)
 │  ├─ logic/       Facade, AbstractCommand, SearchBandCommand, RecommendCommand (A)
-│  ├─ crawler/     HtmlFetcher, JsoupFetcher, FixtureFetcher, HybridFetcher,
-│  │               FetchException, HTMLHandler, TagStack, CrawlQueue,
-│  │               UrlNormalizer, CrawlConfig, Crawler, CrawlService (B)
+│  ├─ crawler/     HtmlFetcher, JsoupFetcher, FetchException, HTMLHandler,
+│  │               TagStack, CrawlQueue, UrlNormalizer, CrawlConfig,
+│  │               Crawler, CrawlService                              (B)
+│  │               FixtureFetcher, HybridFetcher                      (C)
 │  ├─ query/       TextNormalizer, QueryParser, InvalidQueryException,
 │  │               WeightTable, OrderedList, KeywordCounter, Scorer (C)
 │  ├─ rank/        WebNode, WebTree, WebTreeBuilder, RankHeap, RankingService (D)
-│  └─ recommend/   DecisionNode, DecisionTree                        (E)
+│  └─ recommend/   DecisionNode, DecisionTree                        (D)
 ├─ src/main/resources/
 │  ├─ application.properties                 (A)
-│  ├─ fixtures/    index.json + *.html 快照   (B)
+│  ├─ fixtures/    index.json + *.html 快照   (C；B 的調查表 README.md 決定要存哪些)
 │  └─ static/      index.html, css/, js/      (E)
 └─ src/test/
    ├─ java/com/group18/band/...  與 main 相同套件，各自負責自己的測試
@@ -129,7 +130,7 @@ public record Recommendation(boolean complete, List<String> missing, List<String
 
 ## 6. 各模組公開介面
 
-### 6.1 crawler（B）
+### 6.1 crawler（B；FixtureFetcher、HybridFetcher 為 C）
 
 ```java
 public interface HtmlFetcher { String fetch(String url) throws FetchException; }
@@ -252,7 +253,7 @@ public final class RankingService {
 }
 ```
 
-### 6.4 recommend（E）
+### 6.4 recommend（D）
 
 ```java
 public final class DecisionNode {
@@ -344,6 +345,6 @@ band.search.max-k=50
 
 ## 9. 已知限制（寫進報告）
 
-- 部分種子網站以 JavaScript 動態載入或阻擋爬蟲，jsoup 拿不到內容；B 會逐一測試並記錄在 `fixtures/README.md`，讀不到的網站改用快照或剔除。
+- 部分種子網站以 JavaScript 動態載入或阻擋爬蟲，jsoup 拿不到內容；B 會逐一測試並記錄在 `fixtures/README.md`，C 再依此為讀不到的網站存快照或剔除。
 - 只計算字面詞頻，不斷詞、不處理同義詞；長頁面與子頁多的根頁容易高分，因此結果一定要顯示命中詞。
 - 爬取需遵守各網站 robots.txt，維持低頻率（`delay-ms`）。第三方網頁快照僅供課程測試；若 repo 公開，只保留測試必要的頁面。

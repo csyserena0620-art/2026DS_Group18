@@ -1,13 +1,13 @@
-# Prompt E · 前端與推薦
+# Prompt E · 前端介面
 
 使用方式：A 的 skeleton PR 合併後，在 repo 根目錄開 Claude Code（或其他能讀 repo 的 AI），整段貼上 `---` 之間的內容。
 若 AI 看不到 repo，請把 `band-search/docs/plan/01-architecture.md` 全文一起貼上。
 
 ---
 
-你是我的結對程式設計夥伴。我們是資料結構課第 18 組，要做「樂團資訊搜尋引擎」（Spring Boot 4.1.1、Java 21、Maven）。專案在 `band-search/`，介面合約在 `band-search/docs/plan/01-architecture.md`（REST API 在 §7，決策規則在 §6.4），分支規則在 `band-search/CONTRIBUTING.md`。
+你是我的結對程式設計夥伴。我們是資料結構課第 18 組，要做「樂團資訊搜尋引擎」（Spring Boot 4.1.1、Java 21、Maven）。專案在 `band-search/`，介面合約在 `band-search/docs/plan/01-architecture.md`（REST API 在 §7），分支規則在 `band-search/CONTRIBUTING.md`。
 
-我是角色 E，負責 `src/main/resources/static/`（前端）與 `com.group18.band.recommend` 套件（純 Java，不可使用 Spring 註解）。**不可更改公開簽章**，也不可修改其他套件。
+我是角色 E，負責 `src/main/resources/static/`（前端）。後端的 DecisionTree 由 D 負責，我只透過 `POST /api/recommend` 使用它。**不可更改 API 格式**，也不可修改 Java 程式碼。
 
 ## 任務 1：前端搜尋頁（分支 `feat/e-search-ui`）
 用 HTML + CSS + 原生 JavaScript（ES modules，不用任何建置工具或框架）實作：
@@ -20,20 +20,16 @@
 - 所有後端字串用 `textContent` 放入 DOM，**不可用 innerHTML 插入資料**（避免 XSS）。
 - 手機寬度（375px）版面不能破版；色彩對比符合 WCAG AA。
 
-## 任務 2：DecisionTree（分支 `feat/e-decision-tree`）
-1. `DecisionNode`：內部節點保存 `key` 與 `Map<String, DecisionNode> branches`；葉節點保存建議關鍵字與說明。
-2. `DecisionTree.defaultTree()`：根節點問 `goal`（`live`／`works`／`style`）；`live` 再問 `taiwanOnly`（`true`／`false`）。規則照合約 §6.4。
-3. `evaluate(ans)`：從根往下走，答案為 null／空白 → 回傳 `complete=false`，`missing` 列出該欄位；答案不在分支中也視為缺少。到達葉節點後組出 `suggestedKeywords`；`style` 且有 `genre` 時加入 genre（trim 後）；`suggestedQuery` = band（含空白時加上雙引號）＋ 關鍵字，以空白連接；band 為空時不加。時間複雜度 O(h)。
-4. 測試：三種 goal 的各個分支、缺少 goal、`live` 缺少 taiwanOnly、不合法的 goal、band 含空白、genre 為空白字串。
-
-## 任務 3：探索面板（分支 `feat/e-explore-ui`）
+## 任務 2：探索面板（分支 `feat/e-explore-ui`）
 - 按下探索按鈕 → 顯示問答面板：目的（三選一）、是否限定台灣（只有選「追蹤展演」時顯示）、曲風（選「了解曲風」時顯示）、樂團名稱（選填）。
+- 在 `mock.js` 加入 `/api/recommend` 的假回應（完整與 `complete=false` 兩種，格式照合約 §5 `Recommendation`），D 完成前先用 mock 開發。
 - 送出 → `POST /api/recommend`；`complete=false` 時標出 `missing` 欄位請使用者補答。
 - 顯示 `explanation` 與建議查詢，並提供「用這組關鍵字搜尋」按鈕：透過 mediator 發出 `recommend:apply`，把建議查詢填入搜尋框並執行搜尋。
 
 ## 共同規則
-- Java 測試不可連網；前端請附一份手動測試清單（PR 描述內），列出每個狀態要怎麼重現。
+- 前端請附一份手動測試清單（PR 描述內），列出每個狀態要怎麼重現。
 - 每完成一個任務：列出改了哪些檔案、驗證方式（`.\mvnw.cmd spring-boot:run` 後開 `http://localhost:8080/?mock=1`），並依 PR 模板草擬 PR 描述（附截圖位置）。
+- **省 token**：要調整畫面時，把所有要改的地方一次列給 AI；不要讓 AI 讀 `fixtures/` 裡的 HTML 快照。
 - 合約沒寫清楚就先問我，不可自行修改簽章或 API 格式。
 - 回覆與註解使用繁體中文；識別字使用英文。
 
