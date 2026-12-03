@@ -2,7 +2,7 @@
 
 使用方式：在 repo 根目錄開 Claude Code（或其他能讀 repo 的 AI），把下方 `---` 之間的內容整段貼上。
 若 AI 看不到 repo，請把 `band-search/docs/plan/01-architecture.md` 全文一起貼上。
-任務分成三次送出：**任務 1 → 合併後 → 任務 2 → 其他人模組完成後 → 任務 3**。
+任務 1 已完成。**任務 2、3 現在就能做，不用等任何人**；只有任務 4（整合測試）要等其他人的模組合併後再做。
 
 ---
 
@@ -56,11 +56,14 @@ https://kma.kkbox.com/article/
 1. `config/AppConfig`：用 `@Bean` 組裝 B、C、D、E 的純 Java 類別。依 `band.fetch-mode` 選擇 `JsoupFetcher`／`FixtureFetcher(band.fixture-dir)`／`HybridFetcher`。
 2. `logic/`：`AbstractCommand<T>`、`SearchBandCommand`、`RecommendCommand`、`Facade`（`@Service`，`distribute()` 呼叫 `command.execute()`），流程照 §4。單一種子讀取失敗不能讓整個搜尋失敗，改成加入 `warnings`。
 3. `presentation/SearchController`：§7 三個 API。`k` 大於 `max-k` 時改成 `max-k`；`ApiExceptionHandler` 把 `InvalidQueryException` 轉成 400 JSON。
-4. 在其他模組還是空殼時，Command 的單元測試用 Mockito 或手寫假物件。
+4. **不用等其他人**：其他模組還是空殼，Command 的單元測試一律用 Mockito（Spring Boot 測試套件已內含，可 mock final 類別）假造 QueryParser、CrawlService、RankingService 等物件。
+5. **注意**：`WeightTable.defaults()`、`DecisionTree.defaultTree()` 目前會拋例外，若在啟動時呼叫會讓整個程式起不來。這兩個 `@Bean` 請加上 `@Lazy`，確保 `SkeletonSmokeTest` 在空殼狀態下仍然通過。
 
-## 任務 3：整合測試與部署（分支 `test/a-integration`、`chore/a-deploy`）
-1. MockMvc 整合測試（`band.fetch-mode=fixture`、`band.fixture-dir=fixtures/golden`、`band.seeds=https://golden.test/`）：查詢 `演唱會 成名曲 曲風 樂團` 時，golden 根頁總分應為 25（自身 5 + 子頁 11 + 9）；空白查詢回 400；引號未成對回 400。
-2. 依 `band-search/docs/plan/03-test-and-deploy.md` 寫 `Dockerfile`（多階段建置：temurin 21 JDK 建置 → JRE 執行），並寫出 Render 部署步驟。
+## 任務 3：部署（分支 `chore/a-deploy`，現在就能做）
+依 `band-search/docs/plan/03-test-and-deploy.md` 寫 `Dockerfile`（多階段建置：temurin 21 JDK 建置 → JRE 執行），在本機 `docker build`、`docker run` 確認能開啟首頁，並寫出 Render 部署步驟。空殼狀態也能部署，之後每次合併進 main 會自動更新。
+
+## 任務 4：整合測試（分支 `test/a-integration`，B、C、D 的模組合併後才做）
+MockMvc 整合測試（`band.fetch-mode=fixture`、`band.fixture-dir=fixtures/golden`、`band.seeds=https://golden.test/`）：查詢 `演唱會 成名曲 曲風 樂團` 時，golden 根頁總分應為 25（自身 5 + 子頁 11 + 9）；空白查詢回 400；引號未成對回 400；`POST /api/recommend {"goal":"live"}` 回 `complete=false`。完成後把 `SkeletonSmokeTest` 中「回傳 501」的測試刪除。
 
 ## 共同規則
 - 測試不可連網；不可把任何 API key 或密碼寫進程式碼或 commit。

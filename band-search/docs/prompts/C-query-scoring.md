@@ -37,7 +37,7 @@
 1. `FixtureFetcher(classpathDir)`：讀 classpath `<dir>/index.json`（`{ "正規化網址": "檔名.html" }`，可用 Spring Boot 內含的 Jackson 解析），再讀對應的 HTML 檔（UTF-8）；網址不在 index 或檔案不存在時拋 `FetchException`。
 2. `HybridFetcher(primary, fallback)`：先呼叫 primary，拋 `FetchException` 時改用 fallback；兩者都失敗才拋例外（訊息包含兩邊的原因）。
 3. 單元測試用 `src/test/resources/fixtures/unit/` 內 2～3 個很小的 HTML；HybridFetcher 用兩個假的 `HtmlFetcher`（lambda）測試，**不可連網**。
-4. 等 B 完成 `src/main/resources/fixtures/README.md`（網址調查表）後，依表中「改用快照」的網址，**在自己的瀏覽器**另存網頁（只要 HTML），放到 `src/main/resources/fixtures/`，檔名用英文（例如 `wiki-sunset-rollercoaster.html`），並更新 `index.json`。網址要先經過 `UrlNormalizer.normalize` 的規則（小寫 host、移除 #fragment）。
+4. **不用等 B**：直接把 20 個種子網址全部**在自己的瀏覽器**開啟、等內容載入完，再存成 HTML（Chrome：右鍵「另存新檔」→「網頁，僅 HTML」；若存下來沒有內容，改用開發者工具 Elements 面板對 `<html>` 按右鍵「Copy outerHTML」貼進檔案，這樣連 JavaScript 動態載入的內容也會保留）。打不開或需要登入的網站跳過，記在 `index.json` 旁的 `snapshots.md`。檔案放到 `src/main/resources/fixtures/`，檔名用英文（例如 `wiki-sunset-rollercoaster.html`），並更新 `index.json`。網址要先經過 `UrlNormalizer.normalize` 的規則（小寫 host、移除 #fragment）。
 5. **省 token**：不要叫 AI 打開或貼出整份快照 HTML，只讓它讀 `index.json` 或用指令看檔案大小。單一快照超過 1 MB 時，請手動刪掉 `<script>`、`<style>` 區塊再存。
 
 ## 共同規則

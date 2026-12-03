@@ -10,7 +10,7 @@
 我是角色 B，負責 `com.group18.band.crawler` 套件（但 `FixtureFetcher`、`HybridFetcher` 與網頁快照屬於 C，不要動）以及 `src/main/resources/fixtures/README.md`（網址調查表）。這個套件是**純 Java**，不可使用 Spring 註解。類別空殼已經存在，請依 §6.1 的簽章填入實作，**不可更改公開簽章**，也不可修改其他套件。
 
 ## 任務 0：種子網址可行性調查（不寫產品程式，分支 `docs/b-seed-survey`）
-寫一個 `src/test/java/.../crawler/SeedProbe.java`（加上 `@Disabled`，只在本機手動執行），用 jsoup 逐一讀取 `application.properties` 的 20 個種子網址，記錄：HTTP 狀態、正文字數、是否需要 JavaScript 才有內容、robots.txt 是否允許。把結果整理成 `src/main/resources/fixtures/README.md` 表格，並建議哪些網址保留、改用快照或剔除（C 會依這張表存快照）。**不要把抓到的整份 HTML 印出來或貼進對話**，只輸出統計數字，以節省 token。
+寫一個 `src/test/java/.../crawler/SeedProbe.java`（加上 `@Disabled`，只在本機手動執行），用 jsoup 逐一讀取 `application.properties` 的 20 個種子網址，記錄：HTTP 狀態、正文字數、是否需要 JavaScript 才有內容、robots.txt 是否允許。把結果整理成 `src/main/resources/fixtures/README.md` 表格，並建議哪些網址用 live 模式、哪些只用快照、哪些剔除（C 會同時自行把 20 個網站都存成快照，不必等你；這張表用來決定展示時的設定）。**不要把抓到的整份 HTML 印出來或貼進對話**，只輸出統計數字，以節省 token。
 
 ## 任務 1：資料結構（分支 `feat/b-queue-stack`）
 1. `CrawlQueue`：自行用單向鏈結串列實作（head／tail 指標），`dequeue()` 在空佇列時拋 `NoSuchElementException`。

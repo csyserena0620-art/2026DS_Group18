@@ -26,10 +26,17 @@
           └────────────────┴──── A：SearchBandCommand / Controller 串接 ─┘
 ```
 
-- **A 的第一個 PR（skeleton）合併前，其他人不要開始寫程式**，可以先讀文件、研究 jsoup、畫前端草圖。
-- skeleton 內每個方法先 `throw new UnsupportedOperationException("TODO(B)")`，整個專案從第一天就能編譯。
-- D 不需要等 C：測試時用 lambda 假裝計分器（`text -> new ScoreDetail(5, Map.of())`）。
-- E 不需要等後端：前端用 `01-architecture.md` §7 的 JSON 範例做 mock。
+skeleton 已經在 main 上：所有類別、方法簽章與資料格式都先定好了，**每個人現在都能開始寫，不用等任何人**。需要別人的東西時，一律用「假的」代替：
+
+| 角色 | 需要別人的什麼 | 先用什麼代替 | 唯一要等的事 |
+|---|---|---|---|
+| A | 所有模組 | Mockito 假物件 | 任務 4 整合測試（等 B、C、D 合併） |
+| B | 無（HtmlFetcher 是自己的介面） | 測試用 `Map<網址, HTML>` 做假的 fetcher | 無 |
+| C | 無 | 測試用 lambda 做假的 fetcher | 無（直接用瀏覽器存快照，不等 B 的調查表） |
+| D | C 的計分器 | `text -> new ScoreDetail(5, Map.of())` | 無 |
+| E | 整個後端 | `?mock=1` + `mock.js`（照合約 §7 的 JSON 範例） | 無（之後把 mock 關掉就接上真 API） |
+
+這能成立的前提是**大家都不改合約**（`model/` 與 §6 的方法簽章）。真的需要改，先在群組講，開 `contract/` PR。
 
 ## 3. 時程（以週為單位，請自行填入日期）
 
