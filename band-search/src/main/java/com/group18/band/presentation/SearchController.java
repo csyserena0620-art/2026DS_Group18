@@ -1,0 +1,47 @@
+package com.group18.band.presentation;
+
+import com.group18.band.config.BandProperties;
+import com.group18.band.logic.Facade;
+import com.group18.band.model.RecommendRequest;
+import com.group18.band.model.Recommendation;
+import com.group18.band.model.SearchResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * REST API，規格見 docs/plan/01-architecture.md §7。負責人：A
+ */
+@RestController
+@RequestMapping("/api")
+public class SearchController {
+
+    private final Facade facade;
+    private final BandProperties properties;
+
+    public SearchController(Facade facade, BandProperties properties) {
+        this.facade = facade;
+        this.properties = properties;
+    }
+
+    @GetMapping("/search")
+    public SearchResult search(@RequestParam("q") String q, @RequestParam(value = "k", required = false) Integer k) {
+        int requested = (k == null) ? properties.search().defaultK() : k;
+        return facade.search(q, Math.min(requested, properties.search().maxK()));
+    }
+
+    @PostMapping("/recommend")
+    public Recommendation recommend(@RequestBody RecommendRequest request) {
+        return facade.recommend(request);
+    }
+
+    @GetMapping("/sources")
+    public List<String> sources() {
+        return properties.seeds();
+    }
+}
