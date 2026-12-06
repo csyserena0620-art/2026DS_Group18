@@ -8,15 +8,56 @@ import java.util.Map;
  */
 public final class DecisionNode {
 
-    private DecisionNode() {
+    private final String key;
+    private final Map<String, DecisionNode> branches;
+    private final List<String> keywords;
+    private final String explanation;
+
+    private DecisionNode(
+            String key,
+            Map<String, DecisionNode> branches,
+            List<String> keywords,
+            String explanation) {
+        this.key = key;
+        this.branches = branches;
+        this.keywords = keywords;
+        this.explanation = explanation;
     }
 
     /** @param key goal 或 taiwanOnly */
     public static DecisionNode question(String key, Map<String, DecisionNode> branches) {
-        throw new UnsupportedOperationException("TODO(D)");
+        return new DecisionNode(
+                key,
+                Map.copyOf(branches),
+                List.of(),
+                "");
     }
 
     public static DecisionNode leaf(List<String> keywords, String explanation) {
-        throw new UnsupportedOperationException("TODO(D)");
+        return new DecisionNode(
+                null,
+                Map.of(),
+                List.copyOf(keywords),
+                explanation);
+    }
+
+    boolean isLeaf() {
+        return key == null;
+    }
+
+    String key() {
+        return key;
+    }
+
+    Map<String, DecisionNode> branches() {
+        return branches;
+    }
+
+    List<String> keywords() {
+        return keywords;
+    }
+
+    String explanation() {
+        return explanation;
     }
 }
