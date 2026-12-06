@@ -39,6 +39,16 @@ class ViewControl {
     return this.#request(`/api/search?${params}`, { method: 'GET' }, (mock) => mock.search(q, k));
   }
 
+  /** POST /api/recommend（body 為 RecommendRequest）→ Recommendation */
+  recommend(request) {
+    const init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    };
+    return this.#request('/api/recommend', init, (mock) => mock.recommend(request));
+  }
+
   /** 只在 mock 模式才載入 mock.js，正式環境不會下載它。 */
   #mock() {
     this.#mockPromise ??= import('./mock.js');

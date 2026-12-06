@@ -209,6 +209,55 @@ input[type="search"], input[type="text"], select {
 
 .card__google { display: inline-block; font-size: 0.9rem; }
 
+/* ---------- 探索面板 ---------- */
+.explore {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.explore h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.explore form { display: grid; gap: 12px; margin-bottom: 12px; }
+.explore form > .btn { justify-self: start; }
+
+.field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.field legend, .field > label { display: block; font-weight: 600; margin-bottom: 4px; padding: 0; }
+/* legend 預設會壓在 fieldset 邊框上；float 讓它回到內容區，缺漏標示時才不會跑版 */
+.field legend { float: left; width: 100%; }
+.field legend + * { clear: both; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;   /* 觸控目標 ≥ 24px（WCAG 2.5.8 AA） */
+  cursor: pointer;
+}
+.choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+
+.field--missing {
+  padding: 8px 12px;
+  border-left: 4px solid var(--error-text);
+  background: var(--error-bg);
+  border-radius: 4px;
+}
+.field__error { margin: 4px 0 0; color: var(--error-text); font-weight: 600; }
+
+.recommend {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.recommend h3 { margin: 0 0 4px; font-size: 1rem; }
+.recommend p { margin: 0 0 8px; }
+.recommend__query {
+  padding: 2px 6px;
+  background: var(--bg);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- 頁尾 ---------- */
 .site-footer { padding-bottom: 24px; font-size: 0.85rem; color: var(--muted); }
 

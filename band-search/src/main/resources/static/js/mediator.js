@@ -42,6 +42,17 @@ class Mediator {
         this.#get('results')?.showError(payload);
         this.#get('searchForm')?.setBusy(false);
         break;
+      case Events.EXPLORE_SUBMIT:
+        this.#onExploreSubmit(payload);
+        break;
+      case Events.RECOMMEND_RESULT:
+        this.#get('explorePanel')?.showRecommendation(payload);
+        break;
+      case Events.RECOMMEND_APPLY:
+        // payload：{ query }。把建議查詢填入搜尋框並執行搜尋（搜尋框自己會發出 search:submit）
+        this.#get('searchForm')?.setQueryAndSubmit(payload.query);
+        this.#get('results')?.reveal();
+        break;
       default:
         console.warn(`[mediator] 未處理的事件 ${event}（來自 ${sender}）`);
     }
@@ -57,6 +68,18 @@ class Mediator {
       if (token === this.#searchToken) this.notify('viewControl', Events.SEARCH_RESULT, result);
     } catch (err) {
       if (token === this.#searchToken) this.notify('viewControl', Events.SEARCH_ERROR, err);
+    }
+  }
+
+  /** payload：RecommendRequest { goal, taiwanOnly, genre, band } */
+  async #onExploreSubmit(request) {
+    const panel = this.#get('explorePanel');
+    panel?.showLoading();
+    try {
+      const recommendation = await this.#get('viewControl').recommend(request);
+      this.notify('viewControl', Events.RECOMMEND_RESULT, recommendation);
+    } catch (err) {
+      panel?.showError(err);
     }
   }
 }

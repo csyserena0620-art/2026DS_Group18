@@ -34,11 +34,49 @@
       <div class="search__actions">
         <button id="search-button" type="submit" class="btn btn--primary">搜尋</button>
         <button id="explore-button" type="button" class="btn btn--secondary"
-                disabled title="探索面板開發中">探索</button>
+                aria-expanded="false" aria-controls="explore-panel">探索</button>
       </div>
     </form>
 
     <p class="notice">演出資訊以主辦單位公告為準。</p>
+
+    <section id="explore-panel" class="explore" hidden aria-labelledby="explore-title">
+      <h2 id="explore-title">探索：不知道該搜什麼？回答幾個問題</h2>
+      <form id="explore-form" novalidate>
+        <fieldset class="field" data-field="goal">
+          <legend>1. 你想了解什麼？</legend>
+          <div class="choices">
+            <label><input type="radio" name="goal" value="live"> 追蹤展演</label>
+            <label><input type="radio" name="goal" value="works"> 認識代表作</label>
+            <label><input type="radio" name="goal" value="style"> 了解曲風</label>
+          </div>
+          <p class="field__error" hidden>請補答這一題</p>
+        </fieldset>
+
+        <fieldset class="field" data-field="taiwanOnly" hidden>
+          <legend>2. 只看台灣的演出嗎？</legend>
+          <div class="choices">
+            <label><input type="radio" name="taiwanOnly" value="true"> 是，只看台灣</label>
+            <label><input type="radio" name="taiwanOnly" value="false"> 否，不限地區</label>
+          </div>
+          <p class="field__error" hidden>請補答這一題</p>
+        </fieldset>
+
+        <div class="field" data-field="genre" hidden>
+          <label for="genre">曲風（選填）</label>
+          <input id="genre" name="genre" type="text" maxlength="50" autocomplete="off" placeholder="例如：dream pop">
+        </div>
+
+        <div class="field" data-field="band">
+          <label for="band">樂團名稱（選填）</label>
+          <input id="band" name="band" type="text" maxlength="50" autocomplete="off" placeholder="例如：落日飛車">
+        </div>
+
+        <button type="submit" class="btn btn--primary" id="explore-submit">取得建議</button>
+      </form>
+      <div id="explore-status" class="status" aria-live="polite"></div>
+      <div id="explore-result" class="recommend" hidden></div>
+    </section>
 
     <div id="warnings"></div>
     <div id="status" class="status" aria-live="polite"></div>

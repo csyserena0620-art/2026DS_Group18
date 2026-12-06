@@ -5,6 +5,7 @@
  *   - 查詢含「查無」        → 查無結果
  *   - 查詢含「錯誤」        → 500 伺服器錯誤
  *   - 其他                  → §7 範例（含 warnings）
+ * /api/recommend 依 §6.4 規則回應；沒選目的、或選追蹤展演卻沒答是否限定台灣 → complete=false。
  * 負責人：E
  */
 
@@ -75,6 +76,72 @@ export async function search(q, k) {
       keywords: SAMPLE_KEYWORDS,
       results: SAMPLE_RESULTS.slice(0, Math.max(0, Number(k) || 10)),
       warnings: ['有 2 個網頁無法讀取，結果可能不完整'],
+    },
+  };
+}
+
+// ---------- /api/recommend ----------
+
+/** 完整建議的範例（goal=live、taiwanOnly=true、band=落日飛車），格式照 §5 Recommendation。 */
+export const SAMPLE_RECOMMENDATION = {
+  complete: true,
+  missing: [],
+  suggestedKeywords: ['演唱會', '台灣'],
+  suggestedQuery: '落日飛車 演唱會 台灣',
+  explanation: '你想追蹤展演，且只看台灣：建議搜尋「演唱會」並加上「台灣」。',
+};
+
+/** 答案不足的範例：缺少 taiwanOnly，其餘欄位為空。 */
+export const SAMPLE_INCOMPLETE = {
+  complete: false,
+  missing: ['taiwanOnly'],
+  suggestedKeywords: [],
+  suggestedQuery: null,
+  explanation: null,
+};
+
+const GOALS = ['live', 'works', 'style'];
+
+/**
+ * 模擬 POST /api/recommend，依合約 §6.4 的決策規則產生回應，回傳 { status, body }。
+ * 只是讓前端能在 D 完成前開發；正式規則以 D 的 DecisionTree 為準。
+ */
+export async function recommend(req) {
+  await wait(DELAY_MS);
+  const goal = GOALS.includes(req?.goal) ? req.goal : null;
+  const missing = [];
+  if (!goal) missing.push('goal');
+  else if (goal === 'live' && typeof req.taiwanOnly !== 'boolean') missing.push('taiwanOnly');
+  if (missing.length > 0) {
+    return { status: 200, body: { ...SAMPLE_INCOMPLETE, missing } };
+  }
+
+  let keywords;
+  let explanation;
+  if (goal === 'live') {
+    keywords = req.taiwanOnly ? ['演唱會', '台灣'] : ['演唱會'];
+    explanation = req.taiwanOnly
+      ? '你想追蹤展演，且只看台灣：建議搜尋「演唱會」並加上「台灣」。'
+      : '你想追蹤展演：建議搜尋「演唱會」。';
+  } else if (goal === 'works') {
+    keywords = ['成名曲'];
+    explanation = '你想認識代表作：建議搜尋「成名曲」。';
+  } else {
+    const genre = (req.genre ?? '').trim();
+    keywords = genre ? ['曲風', genre] : ['曲風'];
+    explanation = genre ? `你想了解曲風：建議搜尋「曲風」並加上「${genre}」。` : '你想了解曲風：建議搜尋「曲風」。';
+  }
+
+  const band = (req.band ?? '').trim();
+  const bandPart = band ? [/\s/.test(band) ? `"${band}"` : band] : [];
+  return {
+    status: 200,
+    body: {
+      complete: true,
+      missing: [],
+      suggestedKeywords: keywords,
+      suggestedQuery: [...bandPart, ...keywords].join(' '),
+      explanation,
     },
   };
 }
