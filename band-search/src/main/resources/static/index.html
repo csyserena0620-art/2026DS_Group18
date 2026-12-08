@@ -21,8 +21,10 @@
     <form id="search-form" class="search surface" role="search" novalidate>
       <div class="search__field">
         <label for="q">關鍵字</label>
-        <input id="q" name="q" type="search" autocomplete="off" maxlength="500"
-               placeholder='以空白分隔，"..." 視為同一詞組'>
+        <div class="search__input">
+          <input id="q" name="q" type="search" autocomplete="off" maxlength="500"
+                 placeholder='以空白分隔，"..." 視為同一詞組'>
+        </div>
       </div>
       <div class="search__k">
         <label for="k">顯示筆數</label>
