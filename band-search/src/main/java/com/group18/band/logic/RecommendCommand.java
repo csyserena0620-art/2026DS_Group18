@@ -5,7 +5,7 @@ import com.group18.band.model.Recommendation;
 import com.group18.band.recommend.DecisionTree;
 
 /**
- * 決策式探索推薦。負責人：A
+ * 決策式探索推薦：把使用者的回答交給 DecisionTree 評估。負責人：A
  */
 public final class RecommendCommand extends AbstractCommand<Recommendation> {
 
@@ -19,6 +19,6 @@ public final class RecommendCommand extends AbstractCommand<Recommendation> {
 
     @Override
     public Recommendation execute() {
-        throw new UnsupportedOperationException("TODO(A)");
+        return tree.evaluate(request);
     }
 }

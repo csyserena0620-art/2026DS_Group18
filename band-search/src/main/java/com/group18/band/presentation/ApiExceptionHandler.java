@@ -1,6 +1,8 @@
 package com.group18.band.presentation;
 
 import com.group18.band.query.InvalidQueryException;
+import org.springframework.beans.factory.BeanCreationException;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,5 +26,18 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> notImplemented(UnsupportedOperationException e) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
                 .body(Map.of("error", "NOT_IMPLEMENTED", "message", String.valueOf(e.getMessage())));
+    }
+
+    /**
+     * 延遲建立的 Bean（WeightTable、DecisionTree）失敗時，Spring 會把原本的例外包成 BeanCreationException。
+     * 若根本原因是「尚未實作」，同樣回 501；其他原因則回 500。
+     */
+    @ExceptionHandler(BeanCreationException.class)
+    public ResponseEntity<Map<String, String>> beanCreation(BeanCreationException e) {
+        if (NestedExceptionUtils.getMostSpecificCause(e) instanceof UnsupportedOperationException cause) {
+            return notImplemented(cause);
+        }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", "INTERNAL_ERROR", "message", "伺服器元件初始化失敗"));
     }
 }

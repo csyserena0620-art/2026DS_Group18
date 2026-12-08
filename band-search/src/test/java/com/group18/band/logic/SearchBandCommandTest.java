@@ -1,0 +1,144 @@
+package com.group18.band.logic;
+
+import com.group18.band.crawler.CrawlService;
+import com.group18.band.model.CrawlResult;
+import com.group18.band.model.Keyword;
+import com.group18.band.model.ParsedQuery;
+import com.group18.band.model.RankedPage;
+import com.group18.band.model.ScoreDetail;
+import com.group18.band.model.SearchResult;
+import com.group18.band.query.InvalidQueryException;
+import com.group18.band.query.QueryParser;
+import com.group18.band.query.Scorer;
+import com.group18.band.rank.RankingService;
+import com.group18.band.rank.WebTree;
+import com.group18.band.rank.WebTreeBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * SearchBandCommand 單元測試：其他模組一律用 Mockito 假造。負責人：A
+ */
+class SearchBandCommandTest {
+
+    private static final String SEED_A = "https://a.test/";
+    private static final String SEED_B = "https://b.test/";
+    private static final List<Keyword> KEYWORDS = List.of(new Keyword("演唱會", 3), new Keyword("落日飛車", 1));
+
+    private QueryParser parser;
+    private CrawlService crawlService;
+    private WebTreeBuilder treeBuilder;
+    private RankingService rankingService;
+    private Scorer scorer;
+
+    @BeforeEach
+    void setUp() {
+        parser = mock(QueryParser.class);
+        crawlService = mock(CrawlService.class);
+        treeBuilder = mock(WebTreeBuilder.class);
+        rankingService = mock(RankingService.class);
+        scorer = mock(Scorer.class);
+        when(parser.parse("落日飛車 演唱會")).thenReturn(new ParsedQuery("落日飛車 演唱會", KEYWORDS));
+    }
+
+    private SearchBandCommand command(int k, List<String> seeds) {
+        return new SearchBandCommand("落日飛車 演唱會", k, parser, crawlService, treeBuilder, rankingService, scorer, seeds);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void buildsOneTreePerSeedAndRanksWithParsedKeywords() {
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
+        CrawlResult b = new CrawlResult(SEED_B, List.of(), List.of());
+        WebTree treeA = mock(WebTree.class);
+        WebTree treeB = mock(WebTree.class);
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(crawlService.getOrCrawl(SEED_B)).thenReturn(b);
+        when(treeBuilder.build(a)).thenReturn(treeA);
+        when(treeBuilder.build(b)).thenReturn(treeB);
+        RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6), List.of());
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+
+        SearchResult result = command(2, List.of(SEED_A, SEED_B)).execute();
+
+        assertThat(result.query()).isEqualTo("落日飛車 演唱會");
+        assertThat(result.keywords()).isEqualTo(KEYWORDS);
+        assertThat(result.results()).containsExactly(page);
+        assertThat(result.warnings()).isEmpty();
+
+        ArgumentCaptor<List<WebTree>> trees = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<Function<String, ScoreDetail>> fn = ArgumentCaptor.forClass(Function.class);
+        verify(rankingService).rank(trees.capture(), fn.capture(), eq(2));
+        assertThat(trees.getValue()).containsExactly(treeA, treeB);
+
+        // 傳給 RankingService 的計分函式必須用解析後的關鍵字呼叫 Scorer
+        ScoreDetail detail = new ScoreDetail(3, Map.of("演唱會", 1));
+        when(scorer.score("正文", KEYWORDS)).thenReturn(detail);
+        assertThat(fn.getValue().apply("正文")).isSameAs(detail);
+    }
+
+    @Test
+    void failedPagesAndBrokenSeedsBecomeWarningsInsteadOfErrors() {
+        // A：根頁讀到了，但有 2 個子頁失敗；B：整個種子拋出例外
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of("https://a.test/x", "https://a.test/y"));
+        WebTree treeA = mock(WebTree.class);
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(treeBuilder.build(a)).thenReturn(treeA);
+        when(crawlService.getOrCrawl(SEED_B)).thenThrow(new IllegalStateException("boom"));
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+
+        SearchResult result = command(10, List.of(SEED_A, SEED_B)).execute();
+
+        assertThat(result.warnings()).containsExactly("有 3 個網頁無法讀取，結果可能不完整");
+        verify(rankingService).rank(eq(List.of(treeA)), any(), eq(10));
+    }
+
+    @Test
+    void seedWhoseRootFailedIsSkipped() {
+        // 根頁讀取失敗：pages 為空，WebTreeBuilder 回傳 null，不可把 null 交給 RankingService
+        CrawlResult empty = new CrawlResult(SEED_A, List.of(), List.of(SEED_A));
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(empty);
+        when(treeBuilder.build(empty)).thenReturn(null);
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+
+        SearchResult result = command(10, List.of(SEED_A)).execute();
+
+        verify(rankingService).rank(eq(List.of()), any(), eq(10));
+        assertThat(result.results()).isEmpty();
+        assertThat(result.warnings()).containsExactly("有 1 個網頁無法讀取，結果可能不完整");
+    }
+
+    @Test
+    void invalidQueryPropagatesWithoutCrawling() {
+        when(parser.parse("落日飛車 演唱會")).thenThrow(new InvalidQueryException("引號未成對"));
+
+        assertThatThrownBy(() -> command(10, List.of(SEED_A)).execute())
+                .isInstanceOf(InvalidQueryException.class)
+                .hasMessage("引號未成對");
+        verifyNoInteractions(crawlService, rankingService);
+    }
+
+    @Test
+    void unimplementedModuleIsNotSwallowedAsWarning() {
+        when(crawlService.getOrCrawl(SEED_A)).thenThrow(new UnsupportedOperationException("TODO(B)"));
+
+        assertThatThrownBy(() -> command(10, List.of(SEED_A)).execute())
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+}
