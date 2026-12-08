@@ -102,35 +102,49 @@ $env:BAND_FETCHMODE = "hybrid"
 
 ### Dockerfile（`band-search/Dockerfile`）
 
-```dockerfile
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /app
-COPY . .
-RUN chmod +x mvnw && ./mvnw -B -DskipTests package
+內容以 [Dockerfile](../../Dockerfile) 為準，這裡只說明設計：
 
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-COPY --from=build /app/target/band-search.jar app.jar
-ENV BAND_FETCHMODE=hybrid
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
+- **多階段建置**：`eclipse-temurin:21-jdk` 編譯打包 → `eclipse-temurin:21-jre` 執行，映像檔不含 JDK 與原始碼。
+- **依賴快取**：先複製 `pom.xml`、`mvnw`、`.mvn/` 並執行 `dependency:go-offline`，`pom.xml` 沒變時重建只需重新編譯。
+- 建置時 `-DskipTests`（測試已由 CI 在 PR 階段跑過）；以非 root 使用者執行。
+- 預設 `BAND_FETCHMODE=hybrid`；`JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75` 讓 JVM 依容器記憶體決定堆積大小。
+- `.dockerignore` 排除 `target/`、`docs/`，避免把本機建置結果送進映像檔。
 
-本機驗證（需安裝 Docker Desktop）：
+本機驗證（需安裝並**先開啟** Docker Desktop）：
 
 ```powershell
 cd band-search
 docker build -t band-search .
 docker run --rm -p 8080:8080 band-search
+# 另開視窗：
+curl.exe http://localhost:8080/               # 首頁
+curl.exe http://localhost:8080/api/sources    # 20 個種子網址
+# 想用 fixture 模式跑：docker run --rm -p 8080:8080 -e BAND_FETCHMODE=fixture band-search
 ```
 
 ### Render（免費方案）
 
-1. 登入 render.com，用 GitHub 帳號授權存取 repo。
-2. New → Web Service → 選擇本 repo；Root Directory 填 `band-search`；Runtime 選 Docker。
-3. Environment 加入 `BAND_FETCHMODE=hybrid`（Render 會自動提供 `PORT`，`server.port=${PORT:8080}` 已經會讀取）。
-4. Auto-Deploy 設成只追蹤 `main`，因此**只有合併進 main 的程式會上線**。
-5. 部署後依 L4 驗收表在線上網址重跑一次。
+只需設定一次（A 負責）：
+
+1. 登入 [render.com](https://render.com)，用 GitHub 帳號登入，並授權 Render 存取本 repo。
+2. **New → Web Service** → 選擇本 repo，依下表填寫：
+
+   | 欄位 | 值 |
+   |---|---|
+   | Name | `band-search`（會成為網址 `https://band-search-xxxx.onrender.com`） |
+   | Language／Runtime | Docker |
+   | Branch | `main` |
+   | Root Directory | `band-search` |
+   | Dockerfile Path | `./Dockerfile`（相對於 Root Directory） |
+   | Instance Type | Free |
+
+3. **Environment Variables**：加入 `BAND_FETCHMODE=hybrid`（映像檔已有預設值，寫在這裡方便日後在網頁上切換成 `fixture`）。**不要**設定 `PORT`，Render 會自動提供，`server.port=${PORT:8080}` 會讀取它。
+4. **Advanced → Health Check Path** 填 `/api/sources`（不會觸發爬蟲，回應快）。
+5. **Auto-Deploy**：選 *After CI Checks Pass*（若沒有此選項就選 *On Commit*）。因為只追蹤 `main` 且 `main` 受分支保護，**只有通過 CI 並合併進 main 的程式會上線**；Root Directory 設為 `band-search` 後，只改 `HW8_group18/` 的 commit 不會觸發重新部署。
+6. 按 **Create Web Service**，第一次建置約 3～5 分鐘；Logs 出現 `Started BandSearchApplication` 即完成。
+7. 打開線上網址確認首頁與 `/api/sources`；之後每個里程碑依 L4 驗收表在線上網址重跑一次，並把網址寫進 `README.md`。
+
+部署失敗時：先看 Render 的 **Logs**；在本機用相同指令 `docker build` 重現，修好後走一般 PR 流程（`fix/a-...`）。要回到上一版，可在 Render 的 **Events** 對舊的部署按 *Rollback*。
 
 注意：免費方案閒置一段時間後會休眠，第一次開啟要等幾十秒。**demo 當天請提早開啟網頁喚醒服務**，並準備本機 fixture 模式作為備案。
 

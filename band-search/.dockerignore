@@ -1,0 +1,7 @@
+# 建置時不需要送進 Docker 的檔案
+target/
+docs/
+*.md
+.idea/
+.vscode/
+*.iml
