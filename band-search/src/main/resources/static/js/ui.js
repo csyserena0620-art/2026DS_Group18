@@ -77,6 +77,13 @@ class SearchForm {
     mediator.notify('searchForm', Events.SEARCH_SUBMIT, { q, k: Number(this.kSelect.value) });
   }
 
+  /** 由 mediator 呼叫（recommend:apply）：填入建議查詢並送出。 */
+  setQueryAndSubmit(query) {
+    this.input.value = String(query ?? '');
+    this.input.setCustomValidity('');
+    this.submit();
+  }
+
   /** 由 mediator 呼叫：搜尋進行中時停用按鈕。 */
   setBusy(busy) {
     this.submitButton.disabled = busy;
@@ -99,6 +106,11 @@ class ResultsView {
     this.status.removeAttribute('role');
     this.warnings.replaceChildren();
     this.list.replaceChildren();
+  }
+
+  /** 把結果區捲到畫面中（探索面板展開時結果在下方）。 */
+  reveal() {
+    this.status.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   showLoading(q) {
@@ -185,6 +197,151 @@ class ResultsView {
   }
 }
 
+// ---------- 探索面板 ----------
+
+/** missing 欄位名稱 → 顯示給使用者的題目名稱 */
+const FIELD_LABELS = { goal: '你想了解什麼', taiwanOnly: '是否只看台灣' };
+
+class ExplorePanel {
+  constructor({ panel, toggleButton }) {
+    this.panel = panel;
+    this.toggleButton = toggleButton;
+    this.form = panel.querySelector('#explore-form');
+    this.submitButton = panel.querySelector('#explore-submit');
+    this.status = panel.querySelector('#explore-status');
+    this.result = panel.querySelector('#explore-result');
+
+    toggleButton.addEventListener('click', () => this.toggle());
+    this.form.addEventListener('change', (e) => {
+      if (e.target.name === 'goal') this.#updateVisibility();
+      const field = e.target.closest('[data-field]');
+      if (field) this.#clearMissing(field);
+    });
+    this.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      mediator.notify('explorePanel', Events.EXPLORE_SUBMIT, this.#buildRequest());
+    });
+  }
+
+  toggle() {
+    const open = this.panel.hidden;
+    this.panel.hidden = !open;
+    this.toggleButton.setAttribute('aria-expanded', String(open));
+    if (open) this.form.querySelector('input[name="goal"]').focus();
+  }
+
+  #field(name) {
+    return this.form.querySelector(`[data-field="${name}"]`);
+  }
+
+  #checked(name) {
+    return this.form.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
+  }
+
+  /** 只有選「追蹤展演」才問是否限定台灣；只有選「了解曲風」才問曲風。 */
+  #updateVisibility() {
+    const goal = this.#checked('goal');
+    this.#field('taiwanOnly').hidden = goal !== 'live';
+    this.#field('genre').hidden = goal !== 'style';
+  }
+
+  /** 組成合約 §5 的 RecommendRequest；沒回答的欄位送 null，交給後端判斷是否缺漏。 */
+  #buildRequest() {
+    const goal = this.#checked('goal');
+    const taiwan = this.#checked('taiwanOnly');
+    const genre = this.form.elements.genre.value.trim();
+    const band = this.form.elements.band.value.trim();
+    return {
+      goal,
+      taiwanOnly: goal === 'live' && taiwan !== null ? taiwan === 'true' : null,
+      genre: goal === 'style' && genre ? genre : null,
+      band: band || null,
+    };
+  }
+
+  #clearMissing(field) {
+    field.classList.remove('field--missing');
+    field.removeAttribute('aria-invalid');
+    const error = field.querySelector('.field__error');
+    if (error) error.hidden = true;
+  }
+
+  #resetOutput() {
+    this.form.querySelectorAll('[data-field]').forEach((f) => this.#clearMissing(f));
+    this.status.replaceChildren();
+    this.status.className = 'status';
+    this.status.removeAttribute('role');
+    this.result.replaceChildren();
+    this.result.hidden = true;
+  }
+
+  showLoading() {
+    this.#resetOutput();
+    this.submitButton.disabled = true;
+    this.status.classList.add('status--loading');
+    this.status.append(el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { text: '正在產生建議…' }));
+  }
+
+  showError(err) {
+    this.#resetOutput();
+    this.submitButton.disabled = false;
+    this.status.classList.add('status--error');
+    this.status.setAttribute('role', 'alert');
+    this.status.append(el('strong', { text: '無法取得建議：' }), el('span', { text: err?.message ?? '發生未知錯誤' }));
+  }
+
+  /** @param {{complete:boolean, missing:string[], suggestedKeywords:string[], suggestedQuery:string, explanation:string}} rec */
+  showRecommendation(rec) {
+    this.#resetOutput();
+    this.submitButton.disabled = false;
+
+    if (!rec?.complete) {
+      const missing = rec?.missing ?? [];
+      let firstInput = null;
+      for (const name of missing) {
+        const field = this.#field(name);
+        if (!field) continue;
+        field.hidden = false;
+        field.classList.add('field--missing');
+        field.setAttribute('aria-invalid', 'true');
+        const error = field.querySelector('.field__error');
+        if (error) error.hidden = false;
+        firstInput ??= field.querySelector('input');
+      }
+      const names = missing.map((m) => FIELD_LABELS[m] ?? m).join('、');
+      this.status.classList.add('status--error');
+      this.status.setAttribute('role', 'alert');
+      this.status.append(el('strong', { text: '還差一點：' }),
+        el('span', { text: names ? `請補答「${names}」後再送出。` : '請補答標示的題目後再送出。' }));
+      firstInput?.focus();
+      return;
+    }
+
+    const keywords = rec.suggestedKeywords ?? [];
+    const query = rec.suggestedQuery ?? '';
+    const applyButton = el('button', {
+      className: 'btn btn--primary',
+      text: '用這組關鍵字搜尋',
+      attrs: { type: 'button' },
+    });
+    applyButton.disabled = query.trim() === '';
+    applyButton.addEventListener('click', () => {
+      mediator.notify('explorePanel', Events.RECOMMEND_APPLY, { query });
+    });
+
+    this.result.append(
+      el('h3', { text: '建議' }),
+      rec.explanation ? el('p', { text: rec.explanation }) : null,
+      keywords.length === 0 ? null : el('ul', { className: 'tags', attrs: { 'aria-label': '建議關鍵字' } },
+        keywords.map((k) => el('li', { className: 'tag', text: k }))),
+      el('p', {}, [el('span', { text: '建議查詢：' }), el('code', { className: 'recommend__query', text: query })]),
+      applyButton,
+    );
+    this.result.hidden = false;
+  }
+}
+
 // ---------- 組裝 ----------
 
 function init() {
@@ -194,6 +351,10 @@ function init() {
     status: document.getElementById('status'),
     warnings: document.getElementById('warnings'),
     list: document.getElementById('results'),
+  }));
+  mediator.register('explorePanel', new ExplorePanel({
+    panel: document.getElementById('explore-panel'),
+    toggleButton: document.getElementById('explore-button'),
   }));
 
   if (viewControl.isMock) document.getElementById('mock-badge').hidden = false;
