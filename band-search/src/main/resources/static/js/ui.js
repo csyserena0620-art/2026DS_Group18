@@ -61,6 +61,10 @@ class SearchForm {
     this.submitButton = root.querySelector('#search-button');
 
     this.input.addEventListener('input', () => this.input.setCustomValidity(''));
+    // 範例查詢：屬於搜尋表單自己的按鈕，點了直接帶入並搜尋
+    root.querySelectorAll('[data-example]').forEach((chip) => {
+      chip.addEventListener('click', () => this.setQueryAndSubmit(chip.dataset.example));
+    });
     this.form.addEventListener('submit', (e) => {
       e.preventDefault();
       this.submit();
@@ -150,17 +154,26 @@ class ResultsView {
     this.status.append(el('span', { text: `共 ${results.length} 筆結果` }),
       keywords ? el('span', { className: 'status__keywords', text: `｜關鍵字：${keywords}` }) : null);
 
-    for (const page of results) this.list.append(this.#card(page, result.query));
+    // 分數長條以本次最高總分為 100%
+    const maxScore = Math.max(...results.map((r) => Number(r.totalScore) || 0), 0);
+    for (const page of results) this.list.append(this.#card(page, result.query, maxScore));
   }
 
-  #card(page, query) {
+  #card(page, query, maxScore) {
     const hits = Object.entries(page.hits ?? {}).sort((a, b) => b[1] - a[1]);
     const children = (page.topChildren ?? []).slice(0, 3);
 
     const header = el('header', { className: 'card__header' }, [
       el('span', { className: 'card__rank', text: `#${page.rank}`, attrs: { 'aria-label': `第 ${page.rank} 名` } }),
-      el('h2', { className: 'card__title' }, [externalLink(page.url, page.title || displayUrl(page.url))]),
+      el('div', { className: 'card__heading' }, [
+        el('h2', { className: 'card__title' }, [externalLink(page.url, page.title || displayUrl(page.url))]),
+        el('p', { className: 'card__url', text: displayUrl(page.url) }),
+      ]),
     ]);
+
+    const bar = el('div', { className: 'card__bar', attrs: { 'aria-hidden': 'true' } }, [el('span')]);
+    const ratio = maxScore > 0 ? (Number(page.totalScore) || 0) / maxScore : 0;
+    bar.firstChild.style.width = `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`;
 
     const hitList = hits.length === 0 ? null : el('ul', { className: 'tags', attrs: { 'aria-label': '命中詞' } },
       hits.map(([word, count]) => el('li', { className: 'tag', text: `${word} ×${count}` })));
@@ -183,11 +196,12 @@ class ResultsView {
       },
     });
 
-    return el('article', { className: 'card' }, [
+    const rankClass = [1, 2, 3].includes(Number(page.rank)) ? ` card--rank-${page.rank}` : '';
+    return el('article', { className: `card${rankClass}` }, [
       header,
-      el('p', { className: 'card__url', text: displayUrl(page.url) }),
-      el('p', { className: 'card__scores' }, [
-        el('span', { text: `總分 ${formatScore(page.totalScore)}` }),
+      el('div', { className: 'card__scores' }, [
+        el('span', { className: 'card__total', text: `總分 ${formatScore(page.totalScore)}` }),
+        bar,
         el('span', { className: 'muted', text: `自身 ${formatScore(page.ownScore)}` }),
       ]),
       hitList,
