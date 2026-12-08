@@ -490,6 +490,63 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   overflow-wrap: anywhere;
 }
 
+/* 探索面板柔和化：灰紫文字、淺色膠囊、淡紫漸層頂線（覆寫上方預設） */
+.explore {
+  position: relative;
+  overflow: hidden;
+  color: #4a4560;               /* #fff 底 ≈ 9:1 */
+  border-top: 1px solid var(--border);
+}
+.explore::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, #e4ddf4, #b3a6d9, #e4ddf4);
+}
+.explore h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+.explore h2::before { content: "✦"; color: #b3a6d9; font-size: 0.95em; }
+.explore .field legend,
+.explore .field > label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--primary-ink);
+}
+.explore .choices label {
+  border: 1px solid #d9d2ee;
+  background: #fbfaff;
+  color: #4a4560;
+}
+.explore .choices label:hover { border-color: #b3a6d9; background: #f5f2fc; }
+.explore .choices label:has(input:checked) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+.explore .choices label:has(input:checked)::before { content: "✓"; margin-right: 6px; }
+.explore input[type="text"] {
+  min-height: 50px;
+  border-width: 1px;
+  border-radius: 14px;
+  background-color: #fbfaff;
+}
+.explore input[type="text"]:hover { border-color: var(--primary); }
+.explore input[type="text"]:focus { background-color: var(--surface); }
+.explore form > .btn { min-height: 50px; border-radius: 14px; }
+.explore .field--missing {
+  background: #fbf3f3;
+  border-left: 3px solid #d9a5a5;
+  border-radius: 12px;
+}
+.explore .recommend { color: #4a4560; }
+
 /* ---------- 頁尾 ---------- */
 .site-footer {
   padding: 8px 16px 32px;
