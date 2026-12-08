@@ -1,15 +1,106 @@
 package com.group18.band.config;
 
+import com.group18.band.crawler.CrawlConfig;
+import com.group18.band.crawler.CrawlService;
+import com.group18.band.crawler.Crawler;
+import com.group18.band.crawler.FixtureFetcher;
+import com.group18.band.crawler.HTMLHandler;
+import com.group18.band.crawler.HtmlFetcher;
+import com.group18.band.crawler.HybridFetcher;
+import com.group18.band.crawler.JsoupFetcher;
+import com.group18.band.query.QueryParser;
+import com.group18.band.query.Scorer;
+import com.group18.band.query.WeightTable;
+import com.group18.band.rank.RankingService;
+import com.group18.band.rank.WebTreeBuilder;
+import com.group18.band.recommend.DecisionTree;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+
+import java.time.Duration;
+import java.util.Locale;
 
 /**
  * 唯一負責組裝各模組物件的地方（crawler、query、rank、recommend 都是純 Java 類別）。負責人：A
  *
- * <p>TODO(A) 任務 2：依 band.fetch-mode 建立 HtmlFetcher，並以 @Bean 組裝 HTMLHandler、Crawler、
- * CrawlService、QueryParser、Scorer、WebTreeBuilder、RankingService、DecisionTree。
+ * <p>WeightTable、QueryParser、DecisionTree 標記 {@code @Lazy}：在 C、D 完成前，
+ * {@code WeightTable.defaults()} 與 {@code DecisionTree.defaultTree()} 會拋出例外，
+ * 延後到第一次查詢才建立，才不會讓整個應用程式無法啟動。
  */
 @Configuration
 @EnableConfigurationProperties(BandProperties.class)
 public class AppConfig {
+
+    @Bean
+    public HtmlFetcher htmlFetcher(BandProperties properties) {
+        return createFetcher(properties);
+    }
+
+    /** 依 band.fetch-mode（live｜fixture｜hybrid，不分大小寫）建立對應的 HtmlFetcher。 */
+    static HtmlFetcher createFetcher(BandProperties properties) {
+        String mode = properties.fetchMode() == null ? "" : properties.fetchMode().trim().toLowerCase(Locale.ROOT);
+        return switch (mode) {
+            case "live" -> liveFetcher(properties);
+            case "fixture" -> new FixtureFetcher(properties.fixtureDir());
+            case "hybrid" -> new HybridFetcher(liveFetcher(properties), new FixtureFetcher(properties.fixtureDir()));
+            default -> throw new IllegalStateException(
+                    "band.fetch-mode 必須是 live、fixture 或 hybrid，目前為：" + properties.fetchMode());
+        };
+    }
+
+    private static HtmlFetcher liveFetcher(BandProperties properties) {
+        return new JsoupFetcher(properties.crawl().timeoutMs(), properties.crawl().userAgent());
+    }
+
+    @Bean
+    public HTMLHandler htmlHandler(HtmlFetcher fetcher) {
+        return new HTMLHandler(fetcher);
+    }
+
+    @Bean
+    public Crawler crawler(HTMLHandler handler, BandProperties properties) {
+        BandProperties.Crawl c = properties.crawl();
+        return new Crawler(handler, new CrawlConfig(c.maxDepth(), c.maxPagesPerRoot(), c.delayMs(), c.sameHostOnly()));
+    }
+
+    @Bean
+    public CrawlService crawlService(Crawler crawler, BandProperties properties) {
+        return new CrawlService(crawler, Duration.ofMinutes(properties.crawl().cacheTtlMinutes()));
+    }
+
+    @Bean
+    @Lazy
+    public WeightTable weightTable() {
+        return WeightTable.defaults();
+    }
+
+    /** 依賴 WeightTable，因此也必須延後建立。 */
+    @Bean
+    @Lazy
+    public QueryParser queryParser(WeightTable weights) {
+        return new QueryParser(weights);
+    }
+
+    @Bean
+    public Scorer scorer() {
+        return new Scorer();
+    }
+
+    @Bean
+    public WebTreeBuilder webTreeBuilder() {
+        return new WebTreeBuilder();
+    }
+
+    @Bean
+    public RankingService rankingService() {
+        return new RankingService();
+    }
+
+    @Bean
+    @Lazy
+    public DecisionTree decisionTree() {
+        return DecisionTree.defaultTree();
+    }
 }
