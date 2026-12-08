@@ -1,5 +1,7 @@
 package com.group18.band.crawler;
 
+import org.jsoup.nodes.Node;
+
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -22,23 +24,44 @@ public final class TagStack {
                     + ATTRIBUTES + ">",
             Pattern.CASE_INSENSITIVE);
 
-    private String[] entries = new String[16];
+    private Object[] entries = new Object[16];
     private int size;
 
     public void push(String tag) {
-        if (size == entries.length) {
-            entries = Arrays.copyOf(entries, entries.length * 2);
-        }
-        entries[size++] = tag;
+        pushEntry(tag);
     }
 
     public String pop() {
-        String tag = peek();
-        entries[--size] = null;
-        return tag;
+        return (String) popEntry();
     }
 
     public String peek() {
+        return (String) peekEntry();
+    }
+
+    // DOM 走訪使用同一份堆疊實作保存 jsoup 節點。
+    void pushNode(Node node) {
+        pushEntry(node);
+    }
+
+    Node popNode() {
+        return (Node) popEntry();
+    }
+
+    private void pushEntry(Object entry) {
+        if (size == entries.length) {
+            entries = Arrays.copyOf(entries, entries.length * 2);
+        }
+        entries[size++] = entry;
+    }
+
+    private Object popEntry() {
+        Object entry = peekEntry();
+        entries[--size] = null;
+        return entry;
+    }
+
+    private Object peekEntry() {
         if (isEmpty()) {
             throw new NoSuchElementException("堆疊為空");
         }

@@ -47,6 +47,7 @@ final class CrawlHttp {
             if (!cached.rules().allows(url)) {
                 throw new RobotsException(true, url);
             }
+            // 頁面逐跳檢查 robots.txt，避免自動重新導向先讀取受限制的網址。
             Connection.Response response = request(url, false, 0);
             String location = response.header("Location");
             if (location == null || !isRedirect(response.statusCode())) {
@@ -85,7 +86,7 @@ final class CrawlHttp {
         int status = response.statusCode();
         RobotsRules rules;
         if (isSuccess(status) && !isHtml(response.contentType())) {
-            rules = RobotsRules.parse(response.body(), userAgent);
+            rules = RobotsRules.parse(response.readBody(), userAgent);
         } else {
             response.bodyStream().close();
             if (status != 404 && status != 410) {
