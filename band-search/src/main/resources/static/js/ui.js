@@ -19,8 +19,20 @@ function el(tag, { className, text, attrs } = {}, children = []) {
   if (className) node.className = className;
   if (text !== undefined && text !== null) node.textContent = String(text);
   if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  for (const child of children) if (child) node.append(child);
+  appendAll(node, ...children);
   return node;
+}
+
+/**
+ * 依序加入子節點，略過 null／undefined／false。
+ * 不可直接用 Element.append(條件 ? 元素 : null)：append 會把 null 轉成文字 "null" 顯示在畫面上。
+ * @param {Element} parent
+ * @param {...(Node|null|undefined|false)} nodes
+ */
+function appendAll(parent, ...nodes) {
+  for (const node of nodes) {
+    if (node !== null && node !== undefined && node !== false) parent.append(node);
+  }
 }
 
 /** 只接受 http/https 網址，避免 javascript: 之類的連結；不合格回傳 null。 */
@@ -74,7 +86,7 @@ class SearchForm {
   submit() {
     const q = this.input.value.trim();
     if (q === '') {
-      this.input.setCustomValidity('請輸入至少一個關鍵字');
+      this.input.setCustomValidity('請輸入關鍵字');
       this.input.reportValidity();
       return;
     }
@@ -120,7 +132,7 @@ class ResultsView {
   showLoading(q) {
     this.#reset();
     this.status.classList.add('status--loading');
-    this.status.append(el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } }),
+    appendAll(this.status, el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } }),
       el('span', { text: `正在搜尋「${q}」…` }));
   }
 
@@ -130,7 +142,7 @@ class ResultsView {
     this.status.classList.add('status--error');
     this.status.setAttribute('role', 'alert');
     const title = err?.status === 400 ? '查詢格式有誤' : '搜尋失敗';
-    this.status.append(el('strong', { text: `${title}：` }),
+    appendAll(this.status, el('strong', { text: `${title}：` }),
       el('span', { text: err?.message ?? '發生未知錯誤' }));
   }
 
@@ -145,13 +157,13 @@ class ResultsView {
     const results = result?.results ?? [];
     if (results.length === 0) {
       this.status.classList.add('status--empty');
-      this.status.append(el('strong', { text: '查無結果。' }),
+      appendAll(this.status, el('strong', { text: '查無結果。' }),
         el('span', { text: '試試減少關鍵字，或改用其他說法。' }));
       return;
     }
 
     const keywords = (result.keywords ?? []).map((kw) => `${kw.text}（權重 ${kw.weight}）`).join('、');
-    this.status.append(el('span', { text: `共 ${results.length} 筆結果` }),
+    appendAll(this.status, el('span', { text: `共 ${results.length} 筆結果` }),
       keywords ? el('span', { className: 'status__keywords', text: `｜關鍵字：${keywords}` }) : null);
 
     // 分數長條以本次最高總分為 100%
@@ -293,7 +305,7 @@ class ExplorePanel {
     this.#resetOutput();
     this.submitButton.disabled = true;
     this.status.classList.add('status--loading');
-    this.status.append(el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } }),
+    appendAll(this.status, el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } }),
       el('span', { text: '正在產生建議…' }));
   }
 
@@ -302,7 +314,7 @@ class ExplorePanel {
     this.submitButton.disabled = false;
     this.status.classList.add('status--error');
     this.status.setAttribute('role', 'alert');
-    this.status.append(el('strong', { text: '無法取得建議：' }), el('span', { text: err?.message ?? '發生未知錯誤' }));
+    appendAll(this.status, el('strong', { text: '無法取得建議：' }), el('span', { text: err?.message ?? '發生未知錯誤' }));
   }
 
   /** @param {{complete:boolean, missing:string[], suggestedKeywords:string[], suggestedQuery:string, explanation:string}} rec */
@@ -326,7 +338,7 @@ class ExplorePanel {
       const names = missing.map((m) => FIELD_LABELS[m] ?? m).join('、');
       this.status.classList.add('status--error');
       this.status.setAttribute('role', 'alert');
-      this.status.append(el('strong', { text: '還差一點：' }),
+      appendAll(this.status, el('strong', { text: '還差一點：' }),
         el('span', { text: names ? `請補答「${names}」後再送出。` : '請補答標示的題目後再送出。' }));
       firstInput?.focus();
       return;
@@ -344,7 +356,7 @@ class ExplorePanel {
       mediator.notify('explorePanel', Events.RECOMMEND_APPLY, { query });
     });
 
-    this.result.append(
+    appendAll(this.result,
       el('h3', { text: '建議' }),
       rec.explanation ? el('p', { text: rec.explanation }) : null,
       keywords.length === 0 ? null : el('ul', { className: 'tags', attrs: { 'aria-label': '建議關鍵字' } },
