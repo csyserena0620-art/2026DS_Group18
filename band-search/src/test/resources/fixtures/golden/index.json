@@ -1,0 +1,5 @@
+{
+  "https://golden.test/": "root.html",
+  "https://golden.test/a": "a.html",
+  "https://golden.test/b": "b.html"
+}
