@@ -1,24 +1,55 @@
 package com.group18.band.crawler;
 
+import java.util.NoSuchElementException;
+
 /**
  * 待爬取網址的先進先出佇列（自行以鏈結串列實作）。負責人：B
  */
 public final class CrawlQueue {
 
-    public void enqueue(String url) {
-        throw new UnsupportedOperationException("TODO(B)");
+    private static final class Entry {
+        private final String url;
+        private Entry next;
+
+        private Entry(String url) {
+            this.url = url;
+        }
     }
 
-    /** @throws java.util.NoSuchElementException 佇列為空時 */
+    private Entry head;
+    private Entry tail;
+    private int size;
+
+    public void enqueue(String url) {
+        Entry entry = new Entry(url);
+        if (tail == null) {
+            head = entry;
+        } else {
+            tail.next = entry;
+        }
+        tail = entry;
+        size++;
+    }
+
+    /** @throws NoSuchElementException 佇列為空時 */
     public String dequeue() {
-        throw new UnsupportedOperationException("TODO(B)");
+        if (head == null) {
+            throw new NoSuchElementException("佇列為空");
+        }
+        String url = head.url;
+        head = head.next;
+        if (head == null) {
+            tail = null;
+        }
+        size--;
+        return url;
     }
 
     public boolean isEmpty() {
-        throw new UnsupportedOperationException("TODO(B)");
+        return size == 0;
     }
 
     public int size() {
-        throw new UnsupportedOperationException("TODO(B)");
+        return size;
     }
 }
