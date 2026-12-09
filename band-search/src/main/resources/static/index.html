@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/ui.js"></script>
   <script type="module" src="js/vinyl.js"></script>
+  <script type="module" src="js/guitar.js"></script>
 </head>
 <body>
   <header class="hero">
@@ -207,13 +208,14 @@
         <circle cx="100" cy="104" r="52" fill="none" stroke="var(--ink)" stroke-width="3"/>
         <circle cx="100" cy="104" r="43" fill="var(--ink)"/>
         <path d="M52 208 H148 a6 6 0 0 1 6 6 V222 a6 6 0 0 1 -6 6 H122 q-22 8 -44 0 H52 a6 6 0 0 1 -6 -6 V214 a6 6 0 0 1 6 -6 Z" fill="var(--ink)"/>
-        <g class="welcome__strings" stroke="#fff" stroke-linecap="round">
-          <line x1="85" y1="0" x2="85" y2="216" stroke-width="2.2"/>
-          <line x1="91" y1="0" x2="91" y2="216" stroke-width="2"/>
-          <line x1="97" y1="0" x2="97" y2="216" stroke-width="1.8"/>
-          <line x1="103" y1="0" x2="103" y2="216" stroke-width="1.6"/>
-          <line x1="109" y1="0" x2="109" y2="216" stroke-width="1.4"/>
-          <line x1="115" y1="0" x2="115" y2="216" stroke-width="1.2"/>
+        <!-- 六條弦（左到右：E2 A2 D3 G3 B3 E4，標準調音）；js/guitar.js 讓它們可以撥 -->
+        <g class="welcome__strings" fill="none" stroke="#fff" stroke-linecap="round">
+          <path d="M85 0 Q85 108 85 216" data-x="85" data-freq="82.41" stroke-width="2.2"/>
+          <path d="M91 0 Q91 108 91 216" data-x="91" data-freq="110.0" stroke-width="2"/>
+          <path d="M97 0 Q97 108 97 216" data-x="97" data-freq="146.83" stroke-width="1.8"/>
+          <path d="M103 0 Q103 108 103 216" data-x="103" data-freq="196.0" stroke-width="1.6"/>
+          <path d="M109 0 Q109 108 109 216" data-x="109" data-freq="246.94" stroke-width="1.4"/>
+          <path d="M115 0 Q115 108 115 216" data-x="115" data-freq="329.63" stroke-width="1.2"/>
         </g>
         <path d="M76 214 H124" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
         <g fill="#fff" stroke="var(--ink)" stroke-width="1">
@@ -225,6 +227,7 @@
         <h2>從一個樂團開始</h2>
         <p>在上方輸入樂團名稱和想找的資訊，例如「落日飛車 演唱會」。</p>
         <p>不知道要搜什麼？按「探索」，回答幾個問題，我們幫你想關鍵字。</p>
+        <p class="welcome__hint">♪ 試試看：用滑鼠劃過左邊的琴弦（點一下頁面後就會有聲音）</p>
       </div>
     </section>
   </main>

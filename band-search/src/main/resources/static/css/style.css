@@ -591,7 +591,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   .hero__staff { display: none; }
 }
 
-/* 歡迎區：吉他音孔與六條弦，滑鼠移上去時弦會輕輕震動 */
+/* 歡迎區：吉他音孔與六條弦，可以用滑鼠或手指撥弦 */
 .welcome {
   display: flex;
   align-items: center;
@@ -613,18 +613,9 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .welcome__text { padding: 24px 0; color: #4a4560; }
 .welcome__text h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--primary-ink); }
 .welcome__text p { margin: 0 0 4px; }
-.welcome__strings line { transform-box: fill-box; transform-origin: center; }
-.welcome:hover .welcome__strings line { animation: pluck 0.45s ease-out 2; }
-.welcome:hover .welcome__strings line:nth-child(2) { animation-delay: 0.04s; }
-.welcome:hover .welcome__strings line:nth-child(3) { animation-delay: 0.08s; }
-.welcome:hover .welcome__strings line:nth-child(4) { animation-delay: 0.12s; }
-.welcome:hover .welcome__strings line:nth-child(5) { animation-delay: 0.16s; }
-.welcome:hover .welcome__strings line:nth-child(6) { animation-delay: 0.20s; }
-@keyframes pluck {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(1.2px); }
-  75% { transform: translateX(-1.2px); }
-}
+.welcome__text .welcome__hint { margin-top: 10px; font-size: 0.875rem; color: var(--muted); }
+/* 琴弦可撥（js/guitar.js）：手指橫向滑過琴弦時不觸發頁面捲動，上下捲動照常 */
+.welcome__guitar { touch-action: pan-y; cursor: pointer; }
 
 /* 探索面板：右上角淡淡的錄音帶線稿 */
 .explore__cassette {
@@ -638,7 +629,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .explore h2 { padding-right: 96px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .staff-note, .welcome:hover .welcome__strings line { animation: none; }
+  .staff-note { animation: none; }
 }
 
 @media (max-width: 640px) {
