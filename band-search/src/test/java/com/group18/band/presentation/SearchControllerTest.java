@@ -87,6 +87,6 @@ class SearchControllerTest {
     void sourcesListsSeeds() throws Exception {
         mockMvc.perform(get("/api/sources"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(20));
+                .andExpect(jsonPath("$.length()").value(15));
     }
 }

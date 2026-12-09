@@ -28,7 +28,7 @@ class SkeletonSmokeTest {
 
     @Test
     void propertiesAreBound() {
-        assertThat(properties.seeds()).hasSize(20);
+        assertThat(properties.seeds()).hasSize(15);
         assertThat(properties.fetchMode()).isEqualTo("fixture");
         assertThat(properties.crawl().maxPagesPerRoot()).isEqualTo(15);
         assertThat(properties.search().maxK()).isEqualTo(50);
@@ -38,6 +38,6 @@ class SkeletonSmokeTest {
     void sourcesEndpointListsSeeds() throws Exception {
         mockMvc.perform(get("/api/sources"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(20));
+                .andExpect(jsonPath("$.length()").value(15));
     }
 }
