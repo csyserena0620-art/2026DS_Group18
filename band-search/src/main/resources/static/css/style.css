@@ -642,14 +642,6 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   .explore h2 { padding-right: 64px; }
 }
 
-/* ---------- 頁尾 ---------- */
-.site-footer {
-  padding: 8px 16px 32px;
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-align: center;
-}
-
 /* ---------- 動畫偏好與手機 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .eq i { animation: none; transform: scaleY(0.7); }
