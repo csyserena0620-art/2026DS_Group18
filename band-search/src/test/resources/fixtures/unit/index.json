@@ -1,0 +1,5 @@
+{
+  "https://unit.test/": "root.html",
+  "https://unit.test/a": "a.html",
+  "https://unit.test/missing": "missing.html"
+}

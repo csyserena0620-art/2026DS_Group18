@@ -1,1 +1,17 @@
-{}
+{
+  "https://blow.streetvoice.com/": "blow-music.html",
+  "https://kktix.com/events?category_id=1": "kktix-events.html",
+  "https://www.indievox.com/activity/list": "indievox-activities.html",
+  "https://www.legacy.com.tw/": "legacy.html",
+  "https://zh.wikipedia.org/zh-tw/%E8%90%BD%E6%97%A5%E9%A3%9B%E8%BB%8A": "wiki-sunset-rollercoaster.html",
+  "https://zh.wikipedia.org/zh-tw/%E8%8D%89%E6%9D%B1%E6%B2%92%E6%9C%89%E6%B4%BE%E5%B0%8D": "wiki-no-party-for-cao-dong.html",
+  "https://zh.wikipedia.org/zh-tw/%E5%8F%B0%E7%81%A3%E6%A8%82%E5%9C%98%E5%88%97%E8%A1%A8": "wiki-taiwan-bands.html",
+  "https://tixcraft.com/activity": "tixcraft-activities.html",
+  "https://zh.wikipedia.org/zh-tw/%E6%BB%85%E7%81%AB%E5%99%A8%E6%A8%82%E5%9C%98": "wiki-fire-ex.html",
+  "https://zh.wikipedia.org/zh-tw/%E5%91%8A%E4%BA%94%E4%BA%BA": "wiki-accusefive.html",
+  "https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E8%B1%A1%E9%AB%94%E6%93%8D": "wiki-elephant-gym.html",
+  "https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%B8%AF%E9%96%8B%E5%94%B1": "wiki-megaport-festival.html",
+  "https://www.zepp.co.jp/hall/newtaipei": "zepp-new-taipei.html",
+  "https://thewalllivehouse.kktix.cc/": "kktix-the-wall.html",
+  "https://vagabondfest.kktix.cc/": "kktix-vagabond.html"
+}
