@@ -21,7 +21,7 @@
 |---|---|---|
 | UI / Mediator / ViewControl（Presentation） | 前端 JS：`ui.js`、`mediator.js`、`viewControl.js`；後端 `SearchController` 提供 REST API | 網頁版介面，Mediator 與 ViewControl 改在瀏覽器端實作，仍保留同一個模式 |
 | Facade 的 Singleton | Spring `@Service`（預設 singleton scope），由容器保證只有一個實體 | 手寫 `getInstance()` 會與 Spring 依賴注入衝突；書面報告需說明這一點 |
-| 每次查詢都重新爬網頁 | **爬取結果快取**（`CrawlService`），每次查詢只重新**計分與排名** | 20 個根頁 × 15 子頁逐一連線一次要數分鐘；計畫書要求的「每次查詢重算 sum」仍成立 |
+| 每次查詢都重新爬網頁 | **爬取結果快取**（`CrawlService`），每次查詢只重新**計分與排名** | 15 個根頁 × 15 子頁逐一連線一次要數分鐘；計畫書要求的「每次查詢重算 sum」仍成立 |
 | 動態載入網站 | `fetch-mode` 三種模式：`live`／`fixture`／`hybrid` | 部分種子網站 jsoup 讀不到內容，fixture 快照讓測試與展示可重現 |
 
 ## 3. 套件結構與負責人
@@ -330,8 +330,8 @@ server.port=${PORT:8080}
 band.fetch-mode=fixture
 # FixtureFetcher 讀取的 classpath 目錄；整合測試改成 fixtures/golden
 band.fixture-dir=fixtures
-# 計畫書 A–T 共 20 個，逗號分隔；中文網址保留百分比編碼（完整清單見 docs/prompts/A-integration.md）
-band.seeds=https://streetvoice.com/explore/,https://zh.wikipedia.org/zh-tw/%E8%90%BD%E6%97%A5%E9%A3%9B%E8%BB%8A
+# 計畫書 A–T 原有 20 個，2026-12-09 移除 5 個失效網址後為 15 個，逗號分隔；中文網址保留百分比編碼（完整清單見 docs/prompts/A-integration.md）
+band.seeds=https://blow.streetvoice.com/,https://zh.wikipedia.org/zh-tw/%E8%90%BD%E6%97%A5%E9%A3%9B%E8%BB%8A
 band.crawl.max-depth=1
 band.crawl.max-pages-per-root=15
 band.crawl.timeout-ms=5000

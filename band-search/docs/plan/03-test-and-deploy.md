@@ -118,7 +118,7 @@ docker build -t band-search .
 docker run --rm -p 8080:8080 band-search
 # 另開視窗：
 curl.exe http://localhost:8080/               # 首頁
-curl.exe http://localhost:8080/api/sources    # 20 個種子網址
+curl.exe http://localhost:8080/api/sources    # 15 個種子網址
 # 想用 fixture 模式跑：docker run --rm -p 8080:8080 -e BAND_FETCHMODE=fixture band-search
 ```
 

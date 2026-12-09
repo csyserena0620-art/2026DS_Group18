@@ -22,7 +22,7 @@
 1. 在現有的 `band-search/` 資料夾內建立 Maven 專案（資料夾內已有 docs/ 與 CONTRIBUTING.md，保留不動）（含 mvnw、mvnw.cmd、.mvn/），artifactId `band-search`，`<finalName>band-search</finalName>`，加入 jsoup（查 Maven Central 最新穩定版）。
 2. 依 01-architecture.md §5 建立所有 `model/` record。
 3. 依 §6 為**每個模組的每個類別**建立空殼：簽章完全一致，方法內容寫 `throw new UnsupportedOperationException("TODO(負責人代號)");`，每個類別加上一行 Javadoc 說明用途與負責人。
-4. `application.properties` 依 §8 填入，`band.seeds` 放計畫書的 20 個網址（下方附清單），用 `BandProperties`（`@ConfigurationProperties("band")`）讀取。
+4. `application.properties` 依 §8 填入，`band.seeds` 放計畫書的種子網址（下方附清單；原有 20 個，2026-12-09 移除 5 個失效網址後為 15 個），用 `BandProperties`（`@ConfigurationProperties("band")`）讀取。
 5. 建立 `.github/workflows/ci.yml`：push 到 main 與所有指向 main 的 PR 都要跑 `./mvnw -B verify`（working-directory `band-search`，Temurin 21，啟用 Maven 快取，先 `chmod +x mvnw`）。job 名稱叫 `build`。
 6. 建立 `.github/pull_request_template.md`（內容照 CONTRIBUTING.md §5）。
 7. 執行 `git update-index --chmod=+x band-search/mvnw`，避免 Linux CI 無法執行。
@@ -30,8 +30,6 @@
 
 種子網址（計畫書 A–T；中文網址一律保留百分比編碼，properties 檔只放 ASCII）：
 ```
-https://streetvoice.com/explore/
-https://streetvoice.com/sunsetrollercoaster/
 https://blow.streetvoice.com/
 https://kktix.com/events?category_id=1
 https://www.indievox.com/activity/list
@@ -47,9 +45,6 @@ https://zh.wikipedia.org/zh-tw/%E5%A4%A7%E6%B8%AF%E9%96%8B%E5%94%B1
 https://www.zepp.co.jp/hall/newtaipei/
 https://thewalllivehouse.kktix.cc/
 https://vagabondfest.kktix.cc/
-https://today.line.me/tw/v2/tab/music
-https://tw.news.yahoo.com/entertainment/music
-https://kma.kkbox.com/article/
 ```
 
 ## 任務 2：Business Logic 與 API（分支 `feat/a-facade-api`）
