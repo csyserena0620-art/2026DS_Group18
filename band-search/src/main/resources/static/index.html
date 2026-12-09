@@ -9,6 +9,27 @@
 </head>
 <body>
   <header class="hero">
+    <!-- 裝飾：半張黑膠唱片，唱臂以背景色挖空（負空間）；唱片緩慢轉動 -->
+    <svg class="hero__vinyl" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <g class="vinyl__disc">
+        <circle cx="200" cy="200" r="196" fill="var(--ink)"/>
+        <g fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="1.5">
+          <circle cx="200" cy="200" r="174"/>
+          <circle cx="200" cy="200" r="152"/>
+          <circle cx="200" cy="200" r="130"/>
+          <circle cx="200" cy="200" r="108"/>
+        </g>
+        <path d="M200 200 L338 62 A196 196 0 0 1 392 160 Z" fill="#fff" opacity="0.05"/>
+        <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
+        <circle cx="200" cy="200" r="44" fill="none" stroke="var(--ink)" stroke-opacity="0.18" stroke-width="2"/>
+        <circle cx="200" cy="200" r="7" fill="var(--ink)"/>
+      </g>
+      <g class="vinyl__arm" fill="none" stroke="#eee9f7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M262 -10 V232 L190 318" stroke-width="11"/>
+        <rect x="-15" y="0" width="30" height="46" rx="3" fill="#eee9f7" stroke="none" transform="translate(186 312) rotate(40)"/>
+        <path d="M158 352 l-14 -12" stroke-width="5"/>
+      </g>
+    </svg>
     <div class="container">
       <p class="hero__eyebrow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BAND SEARCH</p>
       <h1>樂團資訊搜尋引擎</h1>
@@ -50,6 +71,23 @@
     <p class="notice">演出資訊以主辦單位公告為準。</p>
 
     <section id="explore-panel" class="explore surface" hidden aria-labelledby="explore-title">
+      <!-- 裝飾：錄音帶線稿 -->
+      <svg class="explore__cassette" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <rect x="2" y="2" width="116" height="76" rx="8"/>
+          <rect x="14" y="12" width="92" height="36" rx="5"/>
+          <circle cx="40" cy="30" r="9"/>
+          <circle cx="80" cy="30" r="9"/>
+          <path d="M49 30 H71"/>
+          <path d="M30 78 L37 62 H83 L90 78"/>
+        </g>
+        <g fill="currentColor">
+          <circle cx="40" cy="30" r="3"/>
+          <circle cx="80" cy="30" r="3"/>
+          <circle cx="47" cy="70" r="2.5"/>
+          <circle cx="73" cy="70" r="2.5"/>
+        </g>
+      </svg>
       <h2 id="explore-title">探索：不知道該搜什麼？回答幾個問題</h2>
       <form id="explore-form" novalidate>
         <fieldset class="field" data-field="goal">
@@ -90,6 +128,33 @@
     <div id="warnings"></div>
     <div id="status" class="status" aria-live="polite"></div>
     <section id="results" class="results" aria-label="搜尋結果"></section>
+
+    <!-- 首次進站的歡迎區；開始搜尋後（#status 有內容）由 CSS 自動隱藏 -->
+    <section class="welcome" aria-label="使用說明">
+      <svg class="welcome__guitar" viewBox="0 0 200 260" aria-hidden="true" focusable="false">
+        <circle cx="100" cy="104" r="52" fill="none" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="100" cy="104" r="43" fill="var(--ink)"/>
+        <path d="M52 208 H148 a6 6 0 0 1 6 6 V222 a6 6 0 0 1 -6 6 H122 q-22 8 -44 0 H52 a6 6 0 0 1 -6 -6 V214 a6 6 0 0 1 6 -6 Z" fill="var(--ink)"/>
+        <g class="welcome__strings" stroke="#fff" stroke-linecap="round">
+          <line x1="85" y1="0" x2="85" y2="216" stroke-width="2.2"/>
+          <line x1="91" y1="0" x2="91" y2="216" stroke-width="2"/>
+          <line x1="97" y1="0" x2="97" y2="216" stroke-width="1.8"/>
+          <line x1="103" y1="0" x2="103" y2="216" stroke-width="1.6"/>
+          <line x1="109" y1="0" x2="109" y2="216" stroke-width="1.4"/>
+          <line x1="115" y1="0" x2="115" y2="216" stroke-width="1.2"/>
+        </g>
+        <path d="M76 214 H124" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <g fill="#fff" stroke="var(--ink)" stroke-width="1">
+          <circle cx="85" cy="222" r="2.6"/><circle cx="91" cy="222" r="2.6"/><circle cx="97" cy="222" r="2.6"/>
+          <circle cx="103" cy="222" r="2.6"/><circle cx="109" cy="222" r="2.6"/><circle cx="115" cy="222" r="2.6"/>
+        </g>
+      </svg>
+      <div class="welcome__text">
+        <h2>從一個樂團開始</h2>
+        <p>在上方輸入樂團名稱和想找的資訊，例如「落日飛車 演唱會」。</p>
+        <p>不知道要搜什麼？按「探索」，回答幾個問題，我們幫你想關鍵字。</p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">

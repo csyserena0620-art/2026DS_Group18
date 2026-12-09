@@ -26,6 +26,7 @@
   --warn-border: #ecdcb3;
   --error-bg: #fbeeee;
   --error-text: #8f2d2d;
+  --ink: #3d3558;               /* 插圖用的深紫灰（白字 / #3d3558 ≈ 11:1） */
   --radius: 14px;
   --shadow-sm: 0 1px 2px rgb(60 50 100 / 4%), 0 1px 3px rgb(60 50 100 / 6%);
   --shadow-md: 0 4px 12px rgb(60 50 100 / 6%), 0 12px 32px rgb(60 50 100 / 6%);
@@ -546,6 +547,85 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   border-radius: 12px;
 }
 .explore .recommend { color: #4a4560; }
+
+/* ---------- 簡約插圖（皆為裝飾，aria-hidden） ---------- */
+
+/* 頁首：半張黑膠唱片從右側探出 */
+.hero > .container { position: relative; z-index: 1; }
+.hero__vinyl {
+  position: absolute;
+  top: -48px;
+  right: max(-100px, calc((100vw - 860px) / 2 - 280px));
+  width: 300px;
+  height: 300px;
+  transform: scaleX(-1);        /* 鏡像，讓唱臂落在看得到的左半邊 */
+  pointer-events: none;
+}
+.vinyl__disc {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: vinyl-spin 24s linear infinite;
+}
+@keyframes vinyl-spin { to { transform: rotate(360deg); } }
+
+/* 歡迎區：吉他音孔與六條弦，滑鼠移上去時弦會輕輕震動 */
+.welcome {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 8px 0 32px;
+  padding: 0 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f1edf9, #ebe6f6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#status:not(:empty) ~ .welcome { display: none; }
+.welcome__guitar {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 195px;
+  align-self: flex-start;
+}
+.welcome__text { padding: 24px 0; color: #4a4560; }
+.welcome__text h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--primary-ink); }
+.welcome__text p { margin: 0 0 4px; }
+.welcome__strings line { transform-box: fill-box; transform-origin: center; }
+.welcome:hover .welcome__strings line { animation: pluck 0.45s ease-out 2; }
+.welcome:hover .welcome__strings line:nth-child(2) { animation-delay: 0.04s; }
+.welcome:hover .welcome__strings line:nth-child(3) { animation-delay: 0.08s; }
+.welcome:hover .welcome__strings line:nth-child(4) { animation-delay: 0.12s; }
+.welcome:hover .welcome__strings line:nth-child(5) { animation-delay: 0.16s; }
+.welcome:hover .welcome__strings line:nth-child(6) { animation-delay: 0.20s; }
+@keyframes pluck {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(1.2px); }
+  75% { transform: translateX(-1.2px); }
+}
+
+/* 探索面板：右上角淡淡的錄音帶線稿 */
+.explore__cassette {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 84px;
+  color: #d9d2ee;
+  pointer-events: none;
+}
+.explore h2 { padding-right: 96px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl__disc, .welcome:hover .welcome__strings line { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .hero__vinyl { width: 140px; height: 140px; top: -50px; right: -40px; }
+  .welcome { flex-direction: column; align-items: stretch; gap: 0; padding: 0 20px; }
+  .welcome__guitar { width: 110px; height: 143px; align-self: center; }
+  .welcome__text { padding: 12px 0 20px; text-align: center; }
+  .explore__cassette { width: 56px; top: 16px; right: 14px; }
+  .explore h2 { padding-right: 64px; }
+}
 
 /* ---------- 頁尾 ---------- */
 .site-footer {
