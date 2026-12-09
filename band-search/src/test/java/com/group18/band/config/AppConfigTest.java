@@ -1,5 +1,6 @@
 package com.group18.band.config;
 
+import com.group18.band.crawler.CrawlConfig;
 import com.group18.band.crawler.FixtureFetcher;
 import com.group18.band.crawler.HybridFetcher;
 import com.group18.band.crawler.JsoupFetcher;
@@ -25,6 +26,21 @@ class AppConfigTest {
         assertThat(AppConfig.createFetcher(withMode("live"))).isInstanceOf(JsoupFetcher.class);
         assertThat(AppConfig.createFetcher(withMode("fixture"))).isInstanceOf(FixtureFetcher.class);
         assertThat(AppConfig.createFetcher(withMode(" Hybrid "))).isInstanceOf(HybridFetcher.class);
+    }
+
+    @Test
+    void fixtureModeSkipsCrawlDelay() {
+        assertThat(AppConfig.createCrawlConfig(withMode("fixture")).delayMs()).isZero();
+        assertThat(AppConfig.createCrawlConfig(withMode(" FIXTURE ")).delayMs()).isZero();
+    }
+
+    @Test
+    void liveAndHybridKeepConfiguredDelay() {
+        assertThat(AppConfig.createCrawlConfig(withMode("live")).delayMs()).isEqualTo(300);
+        assertThat(AppConfig.createCrawlConfig(withMode("hybrid")).delayMs()).isEqualTo(300);
+        // 其他限制照設定值傳入
+        assertThat(AppConfig.createCrawlConfig(withMode("hybrid")))
+                .isEqualTo(new CrawlConfig(1, 15, 300, true));
     }
 
     @Test

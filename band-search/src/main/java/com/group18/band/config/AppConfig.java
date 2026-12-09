@@ -40,14 +40,18 @@ public class AppConfig {
 
     /** 依 band.fetch-mode（live｜fixture｜hybrid，不分大小寫）建立對應的 HtmlFetcher。 */
     static HtmlFetcher createFetcher(BandProperties properties) {
-        String mode = properties.fetchMode() == null ? "" : properties.fetchMode().trim().toLowerCase(Locale.ROOT);
-        return switch (mode) {
+        return switch (fetchMode(properties)) {
             case "live" -> liveFetcher(properties);
             case "fixture" -> new FixtureFetcher(properties.fixtureDir());
             case "hybrid" -> new HybridFetcher(liveFetcher(properties), new FixtureFetcher(properties.fixtureDir()));
             default -> throw new IllegalStateException(
                     "band.fetch-mode 必須是 live、fixture 或 hybrid，目前為：" + properties.fetchMode());
         };
+    }
+
+    /** band.fetch-mode 去除前後空白並轉小寫；未設定時回傳空字串。 */
+    private static String fetchMode(BandProperties properties) {
+        return properties.fetchMode() == null ? "" : properties.fetchMode().trim().toLowerCase(Locale.ROOT);
     }
 
     private static HtmlFetcher liveFetcher(BandProperties properties) {
@@ -61,8 +65,17 @@ public class AppConfig {
 
     @Bean
     public Crawler crawler(HTMLHandler handler, BandProperties properties) {
+        return new Crawler(handler, createCrawlConfig(properties));
+    }
+
+    /**
+     * 爬蟲限制。fixture 模式只讀 classpath 上的快照，不會連到任何網站，
+     * 因此不需要禮貌性等待，delayMs 一律為 0；live／hybrid 仍使用 band.crawl.delay-ms。
+     */
+    static CrawlConfig createCrawlConfig(BandProperties properties) {
         BandProperties.Crawl c = properties.crawl();
-        return new Crawler(handler, new CrawlConfig(c.maxDepth(), c.maxPagesPerRoot(), c.delayMs(), c.sameHostOnly()));
+        long delayMs = "fixture".equals(fetchMode(properties)) ? 0 : c.delayMs();
+        return new CrawlConfig(c.maxDepth(), c.maxPagesPerRoot(), delayMs, c.sameHostOnly());
     }
 
     @Bean
