@@ -88,6 +88,12 @@
         <circle cx="200" cy="200" r="102" fill="none" stroke="#2a2440" stroke-width="3"/>
         <circle cx="200" cy="200" r="138" fill="none" stroke="#2a2440" stroke-width="3"/>
         <circle cx="200" cy="200" r="166" fill="none" stroke="#2a2440" stroke-width="3"/>
+        <!-- 表面反光：三道寬窄、亮度不同的光帶，角度不規則，跟著唱片一起轉，外圈的轉動才看得出來 -->
+        <g class="vinyl__sheen" fill="#fff">
+          <path d="M302.3 36.3 A193 193 0 0 1 378.9 127.7 L261.2 175.3 A66 66 0 0 0 235.0 144.0 Z" opacity="0.11"/>
+          <path d="M179.8 391.9 A193 193 0 0 1 127.7 378.9 L175.3 261.2 A66 66 0 0 0 193.1 265.6 Z" opacity="0.07"/>
+          <path d="M7.1 206.7 A193 193 0 0 1 81.2 47.9 L159.4 148.0 A66 66 0 0 0 134.0 202.3 Z" opacity="0.05"/>
+        </g>
         <!-- 標籤：環形文字與等化器標誌，轉動時一眼就看得出來 -->
         <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
         <circle cx="200" cy="200" r="58" fill="none" stroke="var(--ink)" stroke-opacity="0.15" stroke-width="1"/>
@@ -102,11 +108,6 @@
         </g>
         <text x="200" y="230" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1" fill="var(--ink)" fill-opacity="0.6">STEREO</text>
         <circle cx="200" cy="200" r="6" fill="var(--ink)"/>
-      </g>
-      <!-- 反光固定不動（真實黑膠也是唱片轉、反光不轉） -->
-      <g class="vinyl__sheen" fill="#fff" opacity="0.07">
-        <path d="M200 200 L338 62 A196 196 0 0 1 392 160 Z"/>
-        <path d="M200 200 L62 338 A196 196 0 0 1 8 240 Z"/>
       </g>
       <!-- 唱臂：用背景色挖空，唱針落在紋路上 -->
       <g class="vinyl__arm" fill="none" stroke="#eee9f7" stroke-linecap="round" stroke-linejoin="round">
