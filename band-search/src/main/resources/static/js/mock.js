@@ -26,8 +26,8 @@ const SAMPLE_RESULTS = [
   },
   {
     rank: 2,
-    url: 'https://streetvoice.com/explore/',
-    title: 'StreetVoice 街聲 - 探索獨立音樂',
+    url: 'https://blow.streetvoice.com/',
+    title: 'Blow 吹音樂 - 獨立音樂大小事',
     totalScore: 18.0,
     ownScore: 3.0,
     hits: { '演唱會': 4, '落日飛車': 3 },
