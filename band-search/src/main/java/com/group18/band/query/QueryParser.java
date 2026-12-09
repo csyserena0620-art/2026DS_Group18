@@ -15,13 +15,21 @@ public final class QueryParser {
     private static final int MAX_KEYWORD_LENGTH = 50;
 
     private final WeightTable weights;
+    private final SynonymTable synonyms;
 
+    /** 使用預設同義詞表。 */
     public QueryParser(WeightTable weights) {
+        this(weights, SynonymTable.defaults());
+    }
+
+    public QueryParser(WeightTable weights, SynonymTable synonyms) {
         this.weights = weights;
+        this.synonyms = synonyms;
     }
 
     /**
      * 空白分隔；"..."、“...” 內視為一個詞組；先 normalize 再切詞。
+     * 同義詞換成標準詞後再查權重、去重，例如「音樂類型 曲風」只剩一個關鍵字「曲風」。
      *
      * @throws InvalidQueryException 空白輸入、引號未成對、去重前超過 10 個非空關鍵字、單一關鍵字超過 50 字
      */
@@ -39,7 +47,8 @@ public final class QueryParser {
             if (term.codePointCount(0, term.length()) > MAX_KEYWORD_LENGTH) {
                 throw new InvalidQueryException("單一關鍵字最多 50 字");
             }
-            keywords.add(new Keyword(term, weights.weightOf(term)));
+            String canonical = synonyms.canonical(term);
+            keywords.add(new Keyword(canonical, weights.weightOf(canonical)));
         }
         return new ParsedQuery(raw, keywords.toList());
     }
