@@ -219,6 +219,25 @@ input::placeholder { color: #6e5f50; }   /* 白底 ≈ 6.1:1、#f3ebe1 底 ≈ 5
 /* 隱藏瀏覽器內建的清除鈕，避免和圓角衝突 */
 .search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
+/* 關鍵字輸入框：與「搜尋」按鈕同色（#6b492a），白字、淺米色提示文字與放大鏡
+ * 白字 / #6b492a ≈ 8:1、提示文字 #e3d3c1 / #6b492a ≈ 5.5:1 */
+.search .search__input input[type="search"] {
+  color: #fff;
+  caret-color: #fff;
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+.search .search__input input[type="search"]::placeholder { color: #e3d3c1; }
+.search .search__input input[type="search"]:hover { border-color: var(--primary-hover); }
+.search .search__input input[type="search"]:focus {
+  background-color: var(--primary);
+  border-color: var(--primary-hover);
+}
+.search .search__input::before {
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3d3c1' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+}
+
 .search select {
   -webkit-appearance: none;
   appearance: none;
