@@ -47,9 +47,6 @@
     </svg>
     <!-- 裝飾：半張黑膠唱片，唱臂以背景色挖空（負空間）；唱片緩慢轉動 -->
     <svg class="hero__vinyl" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <defs>
-        <path id="label-ring" d="M200 200 m-47 0 a47 47 0 1 1 94 0 a47 47 0 1 1 -94 0"/>
-      </defs>
       <g class="vinyl__disc">
         <circle cx="200" cy="200" r="196" fill="var(--ink)"/>
         <circle cx="200" cy="200" r="194" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="1.5"/>
@@ -94,19 +91,8 @@
           <path d="M179.8 391.9 A193 193 0 0 1 127.7 378.9 L175.3 261.2 A66 66 0 0 0 193.1 265.6 Z" opacity="0.07"/>
           <path d="M7.1 206.7 A193 193 0 0 1 81.2 47.9 L159.4 148.0 A66 66 0 0 0 134.0 202.3 Z" opacity="0.05"/>
         </g>
-        <!-- 標籤：環形文字與等化器標誌，轉動時一眼就看得出來 -->
+        <!-- 標籤：純色 -->
         <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
-        <circle cx="200" cy="200" r="58" fill="none" stroke="var(--ink)" stroke-opacity="0.15" stroke-width="1"/>
-        <text font-size="9.5" font-weight="700" letter-spacing="1.6" fill="var(--ink)" fill-opacity="0.75">
-          <textPath href="#label-ring">BAND SEARCH · SIDE A · 33⅓ RPM ·</textPath>
-        </text>
-        <g fill="var(--primary)">
-          <rect x="184" y="172" width="5" height="12" rx="1.5"/>
-          <rect x="192" y="166" width="5" height="18" rx="1.5"/>
-          <rect x="200" y="169" width="5" height="15" rx="1.5"/>
-          <rect x="208" y="175" width="5" height="9" rx="1.5"/>
-        </g>
-        <text x="200" y="230" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1" fill="var(--ink)" fill-opacity="0.6">STEREO</text>
         <circle cx="200" cy="200" r="6" fill="var(--ink)"/>
       </g>
       <!-- 唱臂：用背景色挖空，唱針落在紋路上 -->

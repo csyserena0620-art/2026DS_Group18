@@ -4,7 +4,7 @@
  * 純裝飾元件，不和其他 UI 元件互動，所以不經過 mediator。負責人：E
  */
 
-const BASE_SPEED = (100 / 3) * 6;   // 真實唱盤轉速 33⅓ RPM = 200 度／秒（約 1.8 秒一圈）
+const BASE_SPEED = 360 / 8;   // 平常轉速：8 秒一圈（度／秒）
 const FRICTION = 1.6;          // 放開後的減速係數（越大停得越快）
 const MAX_SPEED = 1440;        // 撥動後的最高轉速（度／秒）
 const STALE_MS = 120;          // 放開前停住超過這段時間，就視為沒有甩動
