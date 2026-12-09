@@ -1,6 +1,6 @@
 # 種子網址快照
 
-2026-12-09 重新擷取 `application.properties` 的 20 個種子網址。可讀取的 15 頁取自實際網頁的 HTML，再依下列規則精簡後存檔。快照僅供課程離線展示與測試，內容以擷取當天為準，著作權屬原網站與作者。
+2026-12-09 重新擷取 `application.properties` 原有的 20 個種子網址。可讀取的 15 頁取自實際網頁的 HTML，再依下列規則精簡後存檔。快照僅供課程離線展示與測試，內容以擷取當天為準，著作權屬原網站與作者。
 
 ## 精簡規則
 
@@ -31,7 +31,7 @@
 | `kktix-the-wall.html` | <https://thewalllivehouse.kktix.cc/> |
 | `kktix-vagabond.html` | <https://vagabondfest.kktix.cc/> |
 
-## 未收錄（5 頁，2026-12-09 以瀏覽器確認）
+## 已從種子移除（5 頁，2026-12-09 以瀏覽器確認）
 
 | 種子網址 | 查核結果 |
 |---|---|
@@ -41,6 +41,6 @@
 | `https://tw.news.yahoo.com/entertainment/music` | HTTP 404，導向 Yahoo 首頁的錯誤頁。 |
 | `https://kma.kkbox.com/article/` | HTTP 404（nginx）。 |
 
-建議由角色 A 從 `application.properties` 移除或替換這 5 個種子。
+這 5 個網址已從 `band.seeds` 移除，目前 15 個種子與上方 15 個快照一一對應。
 
 可驗算的固定分數與完整三頁連結關係由測試用的 `src/test/resources/fixtures/golden/` 提供。
