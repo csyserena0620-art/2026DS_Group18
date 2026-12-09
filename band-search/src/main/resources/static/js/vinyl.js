@@ -4,7 +4,7 @@
  * 純裝飾元件，不和其他 UI 元件互動，所以不經過 mediator。負責人：E
  */
 
-const BASE_SPEED = 360 / 24;   // 平常轉速：24 秒一圈（度／秒）
+const BASE_SPEED = 360 / 12;   // 平常轉速：12 秒一圈（度／秒）
 const FRICTION = 1.6;          // 放開後的減速係數（越大停得越快）
 const MAX_SPEED = 1440;        // 撥動後的最高轉速（度／秒）
 const STALE_MS = 120;          // 放開前停住超過這段時間，就視為沒有甩動

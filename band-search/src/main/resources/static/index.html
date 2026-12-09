@@ -55,10 +55,20 @@
           <circle cx="200" cy="200" r="130"/>
           <circle cx="200" cy="200" r="108"/>
         </g>
-        <path d="M200 200 L338 62 A196 196 0 0 1 392 160 Z" fill="#fff" opacity="0.05"/>
+        <!-- 不對稱的記號：較亮的紋路片段與雙色標籤，讓轉動從遠處也看得出來 -->
+        <g fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="2.2" stroke-linecap="round">
+          <path d="M341.2 118.5 A163 163 0 0 1 341.2 281.5"/>
+          <path d="M88.2 240.7 A119 119 0 0 1 108.8 123.5"/>
+        </g>
         <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
+        <path d="M200 138 A62 62 0 0 1 200 262 Z" fill="#c9bde8"/>
         <circle cx="200" cy="200" r="44" fill="none" stroke="var(--ink)" stroke-opacity="0.18" stroke-width="2"/>
         <circle cx="200" cy="200" r="7" fill="var(--ink)"/>
+      </g>
+      <!-- 反光固定不動（真實黑膠也是唱片轉、反光不轉） -->
+      <g class="vinyl__sheen" fill="#fff" opacity="0.07">
+        <path d="M200 200 L338 62 A196 196 0 0 1 392 160 Z"/>
+        <path d="M200 200 L62 338 A196 196 0 0 1 8 240 Z"/>
       </g>
       <g class="vinyl__arm" fill="none" stroke="#eee9f7" stroke-linecap="round" stroke-linejoin="round">
         <path d="M262 -10 V232 L190 318" stroke-width="11"/>
