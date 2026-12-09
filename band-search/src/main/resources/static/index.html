@@ -6,9 +6,45 @@
   <title>樂團資訊搜尋引擎</title>
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/ui.js"></script>
+  <script type="module" src="js/vinyl.js"></script>
 </head>
 <body>
   <header class="hero">
+    <!-- 裝飾：左側一小段斜放的五線譜（兩端淡出）與三組音符；寬螢幕才顯示 -->
+    <svg class="hero__staff" viewBox="0 0 200 90" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="staff-fade" gradientUnits="userSpaceOnUse" x1="0" x2="200" y1="0" y2="0">
+          <stop offset="0" stop-color="#bfb3e0" stop-opacity="0"/>
+          <stop offset="0.2" stop-color="#bfb3e0"/>
+          <stop offset="0.8" stop-color="#bfb3e0"/>
+          <stop offset="1" stop-color="#bfb3e0" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <g stroke="url(#staff-fade)" stroke-width="1.3">
+        <line x1="0" y1="30" x2="200" y2="30"/>
+        <line x1="0" y1="38" x2="200" y2="38"/>
+        <line x1="0" y1="46" x2="200" y2="46"/>
+        <line x1="0" y1="54" x2="200" y2="54"/>
+        <line x1="0" y1="62" x2="200" y2="62"/>
+      </g>
+      <g fill="var(--primary)" stroke="var(--primary)" stroke-linecap="round">
+        <g class="staff-note">
+          <ellipse cx="48" cy="50" rx="5.4" ry="4" transform="rotate(-20 48 50)" stroke="none"/>
+          <line x1="52.8" y1="48.5" x2="52.8" y2="22" stroke-width="1.8"/>
+        </g>
+        <g class="staff-note">
+          <ellipse cx="92" cy="42" rx="5.4" ry="4" transform="rotate(-20 92 42)" stroke="none"/>
+          <ellipse cx="116" cy="38" rx="5.4" ry="4" transform="rotate(-20 116 38)" stroke="none"/>
+          <line x1="96.8" y1="40.5" x2="96.8" y2="15" stroke-width="1.8"/>
+          <line x1="120.8" y1="36.5" x2="120.8" y2="11" stroke-width="1.8"/>
+          <path d="M96.8 13 L120.8 9 V13.5 L96.8 17.5 Z" stroke="none"/>
+        </g>
+        <g class="staff-note">
+          <ellipse cx="156" cy="34" rx="5.4" ry="4" transform="rotate(-20 156 34)" stroke="none"/>
+          <line x1="151.2" y1="35.5" x2="151.2" y2="62" stroke-width="1.8"/>
+        </g>
+      </g>
+    </svg>
     <!-- 裝飾：半張黑膠唱片，唱臂以背景色挖空（負空間）；唱片緩慢轉動 -->
     <svg class="hero__vinyl" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
       <g class="vinyl__disc">

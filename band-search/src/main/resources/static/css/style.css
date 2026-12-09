@@ -561,12 +561,36 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   transform: scaleX(-1);        /* 鏡像，讓唱臂落在看得到的左半邊 */
   pointer-events: none;
 }
+/* 唱片的轉動由 js/vinyl.js 控制；唱片本身可以用滑鼠或手指撥動 */
+.hero__vinyl { z-index: 2; }
+.main { z-index: 3; }           /* 搜尋卡片永遠在唱片上方 */
 .vinyl__disc {
-  transform-box: view-box;
-  transform-origin: 200px 200px;
-  animation: vinyl-spin 24s linear infinite;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
 }
-@keyframes vinyl-spin { to { transform: rotate(360deg); } }
+.hero__vinyl.is-dragging .vinyl__disc { cursor: grabbing; }
+
+/* 頁首左側：斜放的五線譜與音符，音符輕輕起伏 */
+.hero__staff {
+  position: absolute;
+  top: 64px;
+  left: calc((100vw - 860px) / 4 - 100px);
+  width: 200px;
+  height: 90px;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+.staff-note { animation: staff-bob 4s ease-in-out infinite; }
+.staff-note:nth-child(2) { animation-delay: -1.3s; }
+.staff-note:nth-child(3) { animation-delay: -2.6s; }
+@keyframes staff-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (max-width: 1099px) {
+  .hero__staff { display: none; }
+}
 
 /* 歡迎區：吉他音孔與六條弦，滑鼠移上去時弦會輕輕震動 */
 .welcome {
@@ -615,7 +639,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .explore h2 { padding-right: 96px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl__disc, .welcome:hover .welcome__strings line { animation: none; }
+  .staff-note, .welcome:hover .welcome__strings line { animation: none; }
 }
 
 @media (max-width: 640px) {
