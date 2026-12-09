@@ -15,10 +15,10 @@
     <svg class="hero__staff" viewBox="0 0 200 90" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="staff-fade" gradientUnits="userSpaceOnUse" x1="0" x2="200" y1="0" y2="0">
-          <stop offset="0" stop-color="#bfb3e0" stop-opacity="0"/>
-          <stop offset="0.2" stop-color="#bfb3e0"/>
-          <stop offset="0.8" stop-color="#bfb3e0"/>
-          <stop offset="1" stop-color="#bfb3e0" stop-opacity="0"/>
+          <stop offset="0" stop-color="#a3b9d0" stop-opacity="0"/>
+          <stop offset="0.2" stop-color="#a3b9d0"/>
+          <stop offset="0.8" stop-color="#a3b9d0"/>
+          <stop offset="1" stop-color="#a3b9d0" stop-opacity="0"/>
         </linearGradient>
       </defs>
       <g stroke="url(#staff-fade)" stroke-width="1.3">
@@ -83,9 +83,9 @@
           <circle cx="200" cy="200" r="184" stroke-opacity="0.05"/>
           <circle cx="200" cy="200" r="188" stroke-opacity="0.09"/>
         </g>
-        <circle cx="200" cy="200" r="102" fill="none" stroke="#2a2440" stroke-width="3"/>
-        <circle cx="200" cy="200" r="138" fill="none" stroke="#2a2440" stroke-width="3"/>
-        <circle cx="200" cy="200" r="166" fill="none" stroke="#2a2440" stroke-width="3"/>
+        <circle cx="200" cy="200" r="102" fill="none" stroke="#00213f" stroke-width="3"/>
+        <circle cx="200" cy="200" r="138" fill="none" stroke="#00213f" stroke-width="3"/>
+        <circle cx="200" cy="200" r="166" fill="none" stroke="#00213f" stroke-width="3"/>
         <!-- 表面反光：三道寬窄、亮度不同的光帶，角度不規則，跟著唱片一起轉，外圈的轉動才看得出來 -->
         <g class="vinyl__sheen" fill="#fff">
           <path d="M302.3 36.3 A193 193 0 0 1 378.9 127.7 L261.2 175.3 A66 66 0 0 0 235.0 144.0 Z" opacity="0.11"/>
@@ -93,13 +93,13 @@
           <path d="M7.1 206.7 A193 193 0 0 1 81.2 47.9 L159.4 148.0 A66 66 0 0 0 134.0 202.3 Z" opacity="0.05"/>
         </g>
         <!-- 標籤：純色 -->
-        <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
+        <circle cx="200" cy="200" r="62" fill="#dde7f1"/>
         <circle cx="200" cy="200" r="6" fill="var(--ink)"/>
       </g>
       <!-- 唱臂：用背景色挖空，唱針落在紋路上 -->
-      <g class="vinyl__arm" fill="none" stroke="#eee9f7" stroke-linecap="round" stroke-linejoin="round">
+      <g class="vinyl__arm" fill="none" stroke="#e9eff6" stroke-linecap="round" stroke-linejoin="round">
         <path d="M138 -10 V232 L210 318" stroke-width="11"/>
-        <rect x="-15" y="0" width="30" height="46" rx="3" fill="#eee9f7" stroke="none" transform="translate(214 312) rotate(-40)"/>
+        <rect x="-15" y="0" width="30" height="46" rx="3" fill="#e9eff6" stroke="none" transform="translate(214 312) rotate(-40)"/>
         <path d="M242 352 l14 -12" stroke-width="5"/>
       </g>
     </svg>
@@ -205,9 +205,9 @@
     <!-- 首次進站的歡迎區；開始搜尋後（#status 有內容）由 CSS 自動隱藏 -->
     <section class="welcome" aria-label="使用說明">
       <svg class="welcome__guitar" viewBox="0 0 200 260" aria-hidden="true" focusable="false">
-        <circle cx="100" cy="104" r="52" fill="none" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="100" cy="104" r="43" fill="var(--ink)"/>
-        <path d="M52 208 H148 a6 6 0 0 1 6 6 V222 a6 6 0 0 1 -6 6 H122 q-22 8 -44 0 H52 a6 6 0 0 1 -6 -6 V214 a6 6 0 0 1 6 -6 Z" fill="var(--ink)"/>
+        <circle cx="100" cy="104" r="52" fill="none" stroke="var(--guitar)" stroke-width="3"/>
+        <circle cx="100" cy="104" r="43" fill="var(--guitar)"/>
+        <path d="M52 208 H148 a6 6 0 0 1 6 6 V222 a6 6 0 0 1 -6 6 H122 q-22 8 -44 0 H52 a6 6 0 0 1 -6 -6 V214 a6 6 0 0 1 6 -6 Z" fill="var(--guitar)"/>
         <!-- 六條弦（左到右：E2 A2 D3 G3 B3 E4，標準調音）；js/guitar.js 讓它們可以撥 -->
         <g class="welcome__strings" fill="none" stroke="#fff" stroke-linecap="round">
           <path d="M85 0 Q85 108 85 216" data-x="85" data-freq="82.41" stroke-width="2.2"/>
@@ -218,7 +218,7 @@
           <path d="M115 0 Q115 108 115 216" data-x="115" data-freq="329.63" stroke-width="1.2"/>
         </g>
         <path d="M76 214 H124" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-        <g fill="#fff" stroke="var(--ink)" stroke-width="1">
+        <g fill="#fff" stroke="var(--guitar)" stroke-width="1">
           <circle cx="85" cy="222" r="2.6"/><circle cx="91" cy="222" r="2.6"/><circle cx="97" cy="222" r="2.6"/>
           <circle cx="103" cy="222" r="2.6"/><circle cx="109" cy="222" r="2.6"/><circle cx="115" cy="222" r="2.6"/>
         </g>
