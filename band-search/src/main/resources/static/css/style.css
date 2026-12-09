@@ -1,36 +1,36 @@
 /*
- * 樂團資訊搜尋引擎樣式（深海軍藍 #003060 為基底；吉他 #6B492A）。負責人：E
+ * 樂團資訊搜尋引擎樣式（以木色 #6B492A 為基底）。負責人：E
  * 色彩對比（WCAG AA：一般文字 ≥ 4.5:1，元件邊框與焦點框 ≥ 3:1）：
- *   --text #1c2a3a / 白底 ≈ 14:1          --muted #4f5d6d / 白底 ≈ 7:1
- *   白字 / --primary #003060 ≈ 13:1         --primary-ink #003060 / #e6eef6 ≈ 11:1
- *   頁首副標 #4b5b6e / #edf2f8 ≈ 6:1        網址 #3f7a5a / 白底 ≈ 5.1:1
+ *   --text #2e241b / 白底 ≈ 15:1          --muted #62564a / 白底 ≈ 7:1
+ *   白字 / --primary #6b492a ≈ 8:1          --primary-ink #6b492a / #f3ede6 ≈ 6.9:1
+ *   頁首副標 #625446 / #f5efe8 ≈ 6.4:1        網址 #3f7a5a / 白底 ≈ 5.1:1
  *   警告 #6b4f1d / #fbf6e9 ≈ 7:1            錯誤 #8f2d2d / #fbeeee ≈ 7.6:1
  *   徽章白字 / 金 #85672e ≈ 5.3、銀 #5f6474 ≈ 5.8、銅 #8a5a44 ≈ 5.7
- *   輸入框邊框 #7f8fa1 / #f9fbfd ≈ 3.2:1        焦點框 #4a74a0 / 白底 ≈ 4.9:1
+ *   輸入框邊框 #998674 / #fdfbf8 ≈ 3.4:1        焦點框 #9a7550 / 白底 ≈ 4.2:1
  */
 :root {
-  --bg: #f6f8fb;
+  --bg: #faf8f5;
   --surface: #ffffff;
-  --text: #1c2a3a;
-  --muted: #4f5d6d;
-  --border: #dfe6ee;
-  --field-border: #7f8fa1;
-  --primary: #003060;
-  --primary-hover: #00264d;
-  --primary-ink: #003060;
-  --primary-soft: #e6eef6;
-  --accent: #4a74a0;
-  --focus: #4a74a0;
+  --text: #2e241b;
+  --muted: #62564a;
+  --border: #ebe3da;
+  --field-border: #998674;
+  --primary: #6b492a;
+  --primary-hover: #5a3d23;
+  --primary-ink: #6b492a;
+  --primary-soft: #f3ede6;
+  --accent: #9a7550;
+  --focus: #9a7550;
   --warn-bg: #fbf6e9;
   --warn-text: #6b4f1d;
   --warn-border: #ecdcb3;
   --error-bg: #fbeeee;
   --error-text: #8f2d2d;
-  --ink: #003060;               /* 插圖用的深海軍藍（白字 / #003060 ≈ 13:1） */
+  --ink: #6b492a;               /* 插圖用的木色（白字 / #6b492a ≈ 8:1） */
   --guitar: #6b492a;            /* 吉他木色（白弦 / #6b492a ≈ 8:1） */
   --radius: 14px;
-  --shadow-sm: 0 1px 2px rgb(0 48 96 / 4%), 0 1px 3px rgb(0 48 96 / 6%);
-  --shadow-md: 0 4px 12px rgb(0 48 96 / 6%), 0 12px 32px rgb(0 48 96 / 6%);
+  --shadow-sm: 0 1px 2px rgb(107 73 42 / 4%), 0 1px 3px rgb(107 73 42 / 6%);
+  --shadow-md: 0 4px 12px rgb(107 73 42 / 6%), 0 12px 32px rgb(107 73 42 / 6%);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -79,9 +79,9 @@ a:hover { color: var(--accent); }
   overflow: hidden;
   color: var(--text);
   background:
-    radial-gradient(circle at 88% 15%, rgb(220 232 244 / 90%), transparent 45%),
-    radial-gradient(circle at 8% 95%, rgb(208 222 238 / 90%), transparent 50%),
-    linear-gradient(135deg, #edf2f8 0%, #e5edf5 100%);
+    radial-gradient(circle at 88% 15%, rgb(240 230 218 / 90%), transparent 45%),
+    radial-gradient(circle at 8% 95%, rgb(232 220 205 / 90%), transparent 50%),
+    linear-gradient(135deg, #f5efe8 0%, #efe7dd 100%);
   border-bottom: 1px solid var(--border);
   padding: 40px 0 88px;
 }
@@ -101,7 +101,7 @@ a:hover { color: var(--accent); }
   line-height: 1.25;
   letter-spacing: 0.02em;
 }
-.hero__sub { margin: 8px 0 0; color: #4b5b6e; max-width: 36em; }
+.hero__sub { margin: 8px 0 0; color: #625446; max-width: 36em; }
 
 /* 等化器小動畫 */
 .eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
@@ -110,7 +110,7 @@ a:hover { color: var(--accent); }
   width: 4px;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(#b3c7dc, #4a74a0);
+  background: linear-gradient(#dcc9b4, #9a7550);
   transform-origin: bottom;
   animation: eq 1.1s ease-in-out infinite;
 }
@@ -184,18 +184,18 @@ input[type="search"], input[type="text"], select {
 }
 input[type="search"]:focus, input[type="text"]:focus, select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgb(0 48 96 / 18%);
+  box-shadow: 0 0 0 4px rgb(107 73 42 / 18%);
   outline: none;
 }
 input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 
-/* 搜尋表單內的輸入框：淺藍底、大圓角、放大鏡圖示 */
+/* 搜尋表單內的輸入框：淺木色底、大圓角、放大鏡圖示 */
 .search input[type="search"],
 .search select {
   min-height: 50px;
   border-width: 1px;
   border-radius: 14px;
-  background-color: #f9fbfd;
+  background-color: #fdfbf8;
 }
 .search input[type="search"]:hover,
 .search select:hover { border-color: var(--primary); }
@@ -212,7 +212,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   height: 18px;
   transform: translateY(-50%);
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a74a0' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a7550' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .search__input input[type="search"] { padding-left: 44px; }
 /* 隱藏瀏覽器內建的清除鈕，避免和圓角衝突 */
@@ -224,7 +224,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   min-width: 96px;
   padding-right: 38px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23003060' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b492a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 13px center;
   background-size: 16px;
@@ -249,7 +249,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .btn--primary {
   background: var(--primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgb(0 48 96 / 22%);
+  box-shadow: 0 2px 8px rgb(107 73 42 / 22%);
 }
 .btn--primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
 .btn--secondary { background: var(--surface); color: var(--primary-ink); }
@@ -332,7 +332,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   min-width: 0;
   transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
 }
-.card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: #ccd9e6; }
+.card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: #e2d5c6; }
 
 .card__header { display: flex; gap: 14px; align-items: flex-start; }
 .card__rank {
@@ -387,7 +387,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #a3b9d0, var(--primary));
+  background: linear-gradient(90deg, #cbb59c, var(--primary));
 }
 
 .tags { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -403,7 +403,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .card__children {
   margin: 0 0 12px;
   padding: 10px 14px;
-  background: #f8fafc;
+  background: #fcfaf7;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
@@ -478,8 +478,8 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .recommend {
   padding: 16px;
   border-radius: 12px;
-  background: #f2f6fa;
-  border: 1px solid #d8e2ed;
+  background: #f8f3ed;
+  border: 1px solid #e6dacb;
 }
 .recommend h3 { margin: 0 0 4px; font-size: 1rem; color: var(--primary-ink); }
 .recommend p { margin: 0 0 10px; }
@@ -492,11 +492,11 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   overflow-wrap: anywhere;
 }
 
-/* 探索面板柔和化：灰藍文字、淺色膠囊、淡藍漸層頂線（覆寫上方預設） */
+/* 探索面板柔和化：灰褐文字、淺色膠囊、淡木色漸層頂線（覆寫上方預設） */
 .explore {
   position: relative;
   overflow: hidden;
-  color: #2f3e50;               /* #fff 底 ≈ 9:1 */
+  color: #3e3024;               /* #fff 底 ≈ 9:1 */
   border-top: 1px solid var(--border);
 }
 .explore::before {
@@ -504,7 +504,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   position: absolute;
   inset: 0 0 auto 0;
   height: 4px;
-  background: linear-gradient(90deg, #dde7f1, #a3b9d0, #dde7f1);
+  background: linear-gradient(90deg, #ede3d7, #cbb59c, #ede3d7);
 }
 .explore h2 {
   display: flex;
@@ -513,7 +513,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   color: var(--primary-ink);
   font-weight: 700;
 }
-.explore h2::before { content: "✦"; color: #a3b9d0; font-size: 0.95em; }
+.explore h2::before { content: "✦"; color: #cbb59c; font-size: 0.95em; }
 .explore .field legend,
 .explore .field > label {
   font-size: 0.92rem;
@@ -521,11 +521,11 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   color: var(--primary-ink);
 }
 .explore .choices label {
-  border: 1px solid #ccd9e6;
-  background: #f9fbfd;
-  color: #2f3e50;
+  border: 1px solid #e2d5c6;
+  background: #fdfbf8;
+  color: #3e3024;
 }
-.explore .choices label:hover { border-color: #a3b9d0; background: #eef3f8; }
+.explore .choices label:hover { border-color: #cbb59c; background: #f6efe7; }
 .explore .choices label:has(input:checked) {
   background: var(--primary-soft);
   border-color: var(--primary);
@@ -537,7 +537,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   min-height: 50px;
   border-width: 1px;
   border-radius: 14px;
-  background-color: #f9fbfd;
+  background-color: #fdfbf8;
 }
 .explore input[type="text"]:hover { border-color: var(--primary); }
 .explore input[type="text"]:focus { background-color: var(--surface); }
@@ -547,7 +547,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   border-left: 3px solid #d9a5a5;
   border-radius: 12px;
 }
-.explore .recommend { color: #2f3e50; }
+.explore .recommend { color: #3e3024; }
 
 /* ---------- 簡約插圖（皆為裝飾，aria-hidden） ---------- */
 
@@ -600,7 +600,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   margin: 8px 0 32px;
   padding: 0 28px;
   overflow: hidden;
-  background: linear-gradient(135deg, #edf2f8, #e5edf5);
+  background: linear-gradient(135deg, #f5efe8, #efe7dd);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -611,7 +611,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   height: 195px;
   align-self: flex-start;
 }
-.welcome__text { padding: 24px 0; color: #2f3e50; }
+.welcome__text { padding: 24px 0; color: #3e3024; }
 .welcome__text h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--primary-ink); }
 .welcome__text p { margin: 0 0 4px; }
 .welcome__text .welcome__hint { margin-top: 10px; font-size: 0.875rem; color: var(--muted); }
@@ -624,7 +624,7 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   top: 18px;
   right: 18px;
   width: 84px;
-  color: #ccd9e6;
+  color: #e2d5c6;
   pointer-events: none;
 }
 .explore h2 { padding-right: 96px; }
