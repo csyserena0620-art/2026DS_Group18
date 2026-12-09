@@ -187,16 +187,15 @@ input[type="search"]:focus, input[type="text"]:focus, select:focus {
   box-shadow: 0 0 0 4px rgb(107 73 42 / 18%);
   outline: none;
 }
-input::placeholder { color: #6e5f50; }   /* 白底 ≈ 6.1:1、#f3ebe1 底 ≈ 5.2:1 */
+input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 
 /* 搜尋表單內的輸入框：淺木色底、大圓角、放大鏡圖示 */
 .search input[type="search"],
 .search select {
   min-height: 50px;
   border-width: 1px;
-  border-color: #8f7b68;          /* #f3ebe1 底 ≈ 3.4:1 */
   border-radius: 14px;
-  background-color: #f3ebe1;
+  background-color: #fdfbf8;
 }
 .search input[type="search"]:hover,
 .search select:hover { border-color: var(--primary); }
@@ -213,7 +212,7 @@ input::placeholder { color: #6e5f50; }   /* 白底 ≈ 6.1:1、#f3ebe1 底 ≈ 5
   height: 18px;
   transform: translateY(-50%);
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b492a' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a7550' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .search__input input[type="search"] { padding-left: 44px; }
 /* 隱藏瀏覽器內建的清除鈕，避免和圓角衝突 */
@@ -537,9 +536,8 @@ input::placeholder { color: #6e5f50; }   /* 白底 ≈ 6.1:1、#f3ebe1 底 ≈ 5
 .explore input[type="text"] {
   min-height: 50px;
   border-width: 1px;
-  border-color: #8f7b68;          /* #f3ebe1 底 ≈ 3.4:1 */
   border-radius: 14px;
-  background-color: #f3ebe1;
+  background-color: #fdfbf8;
 }
 .explore input[type="text"]:hover { border-color: var(--primary); }
 .explore input[type="text"]:focus { background-color: var(--surface); }
