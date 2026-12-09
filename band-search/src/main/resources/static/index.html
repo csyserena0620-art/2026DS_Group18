@@ -47,33 +47,72 @@
     </svg>
     <!-- 裝飾：半張黑膠唱片，唱臂以背景色挖空（負空間）；唱片緩慢轉動 -->
     <svg class="hero__vinyl" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <defs>
+        <path id="label-ring" d="M200 200 m-47 0 a47 47 0 1 1 94 0 a47 47 0 1 1 -94 0"/>
+      </defs>
       <g class="vinyl__disc">
         <circle cx="200" cy="200" r="196" fill="var(--ink)"/>
-        <g fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="1.5">
-          <circle cx="200" cy="200" r="174"/>
-          <circle cx="200" cy="200" r="152"/>
-          <circle cx="200" cy="200" r="130"/>
-          <circle cx="200" cy="200" r="108"/>
+        <circle cx="200" cy="200" r="194" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="1.5"/>
+        <g fill="none" stroke="#fff" stroke-width="0.9">
+          <circle cx="200" cy="200" r="72" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="76" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="80" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="84" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="88" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="92" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="96" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="100" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="104" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="108" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="112" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="116" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="120" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="124" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="128" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="132" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="136" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="140" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="144" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="148" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="152" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="156" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="160" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="164" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="168" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="172" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="176" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="180" stroke-opacity="0.09"/>
+          <circle cx="200" cy="200" r="184" stroke-opacity="0.05"/>
+          <circle cx="200" cy="200" r="188" stroke-opacity="0.09"/>
         </g>
-        <!-- 不對稱的記號：較亮的紋路片段與雙色標籤，讓轉動從遠處也看得出來 -->
-        <g fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="2.2" stroke-linecap="round">
-          <path d="M341.2 118.5 A163 163 0 0 1 341.2 281.5"/>
-          <path d="M88.2 240.7 A119 119 0 0 1 108.8 123.5"/>
-        </g>
+        <circle cx="200" cy="200" r="102" fill="none" stroke="#2a2440" stroke-width="3"/>
+        <circle cx="200" cy="200" r="138" fill="none" stroke="#2a2440" stroke-width="3"/>
+        <circle cx="200" cy="200" r="166" fill="none" stroke="#2a2440" stroke-width="3"/>
+        <!-- 標籤：環形文字與等化器標誌，轉動時一眼就看得出來 -->
         <circle cx="200" cy="200" r="62" fill="#e9e3f6"/>
-        <path d="M200 138 A62 62 0 0 1 200 262 Z" fill="#c9bde8"/>
-        <circle cx="200" cy="200" r="44" fill="none" stroke="var(--ink)" stroke-opacity="0.18" stroke-width="2"/>
-        <circle cx="200" cy="200" r="7" fill="var(--ink)"/>
+        <circle cx="200" cy="200" r="58" fill="none" stroke="var(--ink)" stroke-opacity="0.15" stroke-width="1"/>
+        <text font-size="9.5" font-weight="700" letter-spacing="1.6" fill="var(--ink)" fill-opacity="0.75">
+          <textPath href="#label-ring">BAND SEARCH · SIDE A · 33⅓ RPM ·</textPath>
+        </text>
+        <g fill="var(--primary)">
+          <rect x="184" y="172" width="5" height="12" rx="1.5"/>
+          <rect x="192" y="166" width="5" height="18" rx="1.5"/>
+          <rect x="200" y="169" width="5" height="15" rx="1.5"/>
+          <rect x="208" y="175" width="5" height="9" rx="1.5"/>
+        </g>
+        <text x="200" y="230" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="1" fill="var(--ink)" fill-opacity="0.6">STEREO</text>
+        <circle cx="200" cy="200" r="6" fill="var(--ink)"/>
       </g>
       <!-- 反光固定不動（真實黑膠也是唱片轉、反光不轉） -->
       <g class="vinyl__sheen" fill="#fff" opacity="0.07">
         <path d="M200 200 L338 62 A196 196 0 0 1 392 160 Z"/>
         <path d="M200 200 L62 338 A196 196 0 0 1 8 240 Z"/>
       </g>
+      <!-- 唱臂：用背景色挖空，唱針落在紋路上 -->
       <g class="vinyl__arm" fill="none" stroke="#eee9f7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M262 -10 V232 L190 318" stroke-width="11"/>
-        <rect x="-15" y="0" width="30" height="46" rx="3" fill="#eee9f7" stroke="none" transform="translate(186 312) rotate(40)"/>
-        <path d="M158 352 l-14 -12" stroke-width="5"/>
+        <path d="M138 -10 V232 L210 318" stroke-width="11"/>
+        <rect x="-15" y="0" width="30" height="46" rx="3" fill="#eee9f7" stroke="none" transform="translate(214 312) rotate(-40)"/>
+        <path d="M242 352 l14 -12" stroke-width="5"/>
       </g>
     </svg>
     <div class="container">

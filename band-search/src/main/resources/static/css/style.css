@@ -558,7 +558,6 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
   right: max(-100px, calc((100vw - 860px) / 2 - 280px));
   width: 300px;
   height: 300px;
-  transform: scaleX(-1);        /* 鏡像，讓唱臂落在看得到的左半邊 */
   pointer-events: none;
 }
 /* 唱片的轉動由 js/vinyl.js 控制；唱片本身可以用滑鼠或手指撥動 */
