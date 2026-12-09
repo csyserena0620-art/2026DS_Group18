@@ -550,23 +550,22 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 
 /* ---------- 簡約插圖（皆為裝飾，aria-hidden） ---------- */
 
-/* 頁首：半張黑膠唱片從右側探出 */
+/* 頁首：吉他琴頭與琴頸從右上斜伸進畫面，旁邊有兩個緩慢飄動的音符與一片彈片 */
 .hero > .container { position: relative; z-index: 1; }
-.hero__vinyl {
+.hero__guitar {
   position: absolute;
-  top: -48px;
-  right: max(-100px, calc((100vw - 860px) / 2 - 280px));
-  width: 300px;
+  top: -24px;
+  right: max(-40px, calc((100vw - 860px) / 2 - 250px));
+  width: 320px;
   height: 300px;
-  transform: scaleX(-1);        /* 鏡像，讓唱臂落在看得到的左半邊 */
   pointer-events: none;
 }
-.vinyl__disc {
-  transform-box: view-box;
-  transform-origin: 200px 200px;
-  animation: vinyl-spin 24s linear infinite;
+.hero__notes .note { animation: note-float 6s ease-in-out infinite; }
+.hero__notes .note--2 { animation-delay: -3s; }
+@keyframes note-float {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(-8px); opacity: 0.55; }
 }
-@keyframes vinyl-spin { to { transform: rotate(360deg); } }
 
 /* 歡迎區：吉他音孔與六條弦，滑鼠移上去時弦會輕輕震動 */
 .welcome {
@@ -615,11 +614,11 @@ input::placeholder { color: #6b7280; }   /* 白底 ≈ 4.8:1 */
 .explore h2 { padding-right: 96px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl__disc, .welcome:hover .welcome__strings line { animation: none; }
+  .hero__notes .note, .welcome:hover .welcome__strings line { animation: none; }
 }
 
 @media (max-width: 640px) {
-  .hero__vinyl { width: 140px; height: 140px; top: -50px; right: -40px; }
+  .hero__guitar { width: 150px; height: 140px; top: -22px; right: -26px; }
   .welcome { flex-direction: column; align-items: stretch; gap: 0; padding: 0 20px; }
   .welcome__guitar { width: 110px; height: 143px; align-self: center; }
   .welcome__text { padding: 12px 0 20px; text-align: center; }
