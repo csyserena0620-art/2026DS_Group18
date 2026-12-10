@@ -49,7 +49,12 @@ public interface HttpTransport {
                     HttpResponse<String> response = client.send(request.build(),
                             HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                     if (response.statusCode() / 100 != 2) {
-                        throw new IOException("HTTP " + response.statusCode());
+                        String detail = response.body() == null ? "" : response.body().strip();
+                        if (detail.length() > 200) {
+                            detail = detail.substring(0, 200) + "…";
+                        }
+                        throw new IOException("HTTP " + response.statusCode()
+                                + (detail.isEmpty() ? "" : " " + detail));
                     }
                     return response.body();
                 } catch (InterruptedException e) {

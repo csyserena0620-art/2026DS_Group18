@@ -20,6 +20,8 @@ import com.group18.band.related.ParallelPageLoader;
 import com.group18.band.related.RelatedPageFinder;
 import com.group18.band.related.TavilyFinder;
 import com.group18.band.related.WikipediaFinder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -40,6 +42,8 @@ import java.util.Locale;
 @Configuration
 @EnableConfigurationProperties({BandProperties.class, RelatedProperties.class})
 public class AppConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AppConfig.class);
 
     @Bean
     public HtmlFetcher htmlFetcher(BandProperties properties) {
@@ -112,6 +116,9 @@ public class AppConfig {
         List<RelatedPageFinder> finders = new ArrayList<>();
         if (related.hasTavilyKey()) {
             finders.add(new TavilyFinder(http, related.tavilyApiKey().trim(), related.maxPages()));
+            LOG.info("相關音樂搜尋：已讀到 TAVILY_API_KEY，先用 Tavily，沒結果再用維基百科");
+        } else {
+            LOG.info("相關音樂搜尋：沒有設定 TAVILY_API_KEY，只用維基百科");
         }
         finders.add(new WikipediaFinder(http, pageLoader, treeBuilder, related.maxPages()));
         return new FirstMatchFinder(finders);

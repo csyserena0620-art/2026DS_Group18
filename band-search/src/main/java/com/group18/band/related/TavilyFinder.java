@@ -2,6 +2,8 @@ package com.group18.band.related;
 
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +22,8 @@ import java.util.Map;
 public final class TavilyFinder implements RelatedPageFinder {
 
     static final URI SEARCH_API = URI.create("https://api.tavily.com/search");
+
+    private static final Logger LOG = LoggerFactory.getLogger(TavilyFinder.class);
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
@@ -40,8 +44,13 @@ public final class TavilyFinder implements RelatedPageFinder {
                 "max_results", maxResults,
                 "search_depth", "basic"));
         try {
-            return parseResults(http.postJson(SEARCH_API, body, apiKey));
+            List<WebTree> trees = parseResults(http.postJson(SEARCH_API, body, apiKey));
+            if (trees.isEmpty()) {
+                LOG.info("Tavily 沒有找到結果，改用下一個來源：{}", terms);
+            }
+            return trees;
         } catch (IOException | RuntimeException e) {
+            LOG.warn("Tavily 搜尋失敗，改用下一個來源（401 代表 key 錯誤，429／432 代表額度用完）：{}", e.getMessage());
             return List.of();
         }
     }
