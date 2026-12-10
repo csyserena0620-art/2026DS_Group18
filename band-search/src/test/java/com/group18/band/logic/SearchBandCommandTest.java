@@ -14,6 +14,7 @@ import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
+import com.group18.band.related.RelatedPageFinder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -60,7 +61,8 @@ class SearchBandCommandTest {
     }
 
     private SearchBandCommand command(int k, List<String> seeds) {
-        return new SearchBandCommand("落日飛車 演唱會", k, parser, crawlService, treeBuilder, rankingService, scorer, seeds);
+        return new SearchBandCommand("落日飛車 演唱會", k, parser, crawlService, treeBuilder, rankingService, scorer, seeds,
+                RelatedPageFinder.NONE);
     }
 
     @Test
@@ -141,7 +143,8 @@ class SearchBandCommandTest {
 
         assertThat(result.results()).containsExactly(fallback);
         assertThat(result.keywords()).isEqualTo(KEYWORDS);
-        assertThat(result.warnings()).containsExactly("找不到與「落日飛車 演唱會」直接相關的結果，以下為推薦的樂團演出資訊");
+        // 不顯示「查無結果」之類的提示
+        assertThat(result.warnings()).isEmpty();
 
         // 第二次排名要改用通用關鍵字計分
         ArgumentCaptor<Function<String, ScoreDetail>> fn = ArgumentCaptor.forClass(Function.class);
@@ -166,15 +169,7 @@ class SearchBandCommandTest {
 
         assertThat(result.results()).containsExactly(
                 new RankedPage(1, SEED_A, "A 首頁", 0, 0, Map.of(), List.of()));
-        assertThat(result.warnings()).hasSize(1);
-    }
-
-    @Test
-    void shortenKeepsShortTextAndTruncatesLongTextByCodePoints() {
-        assertThat(SearchBandCommand.shorten("落日飛車")).isEqualTo("落日飛車");
-        assertThat(SearchBandCommand.shorten("x".repeat(30))).isEqualTo("x".repeat(30));
-        assertThat(SearchBandCommand.shorten("x".repeat(2000))).isEqualTo("x".repeat(30) + "…");
-        assertThat(SearchBandCommand.shorten("𠮷".repeat(31))).isEqualTo("𠮷".repeat(30) + "…");
+        assertThat(result.warnings()).isEmpty();
     }
 
     @Test

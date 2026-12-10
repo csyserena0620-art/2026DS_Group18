@@ -1,7 +1,7 @@
 /**
  * 假後端（只在網址帶 ?mock=1 時由 viewControl 載入）。資料格式照 01-architecture.md §7。
  * 用特定查詢重現各種畫面狀態：
- *   - 查詢含「查無」        → 沒命中，改列推薦結果（含說明 warning）
+ *   - 查詢含「查無」        → 沒命中，改列相關的音樂推薦結果（不顯示查無提示）
  *   - 查詢含「離線」        → 所有來源都讀不到（空結果）
  *   - 查詢含「錯誤」        → 500 伺服器錯誤
  *   - 其他                  → §7 範例（含 warnings）
@@ -72,7 +72,7 @@ export async function search(q, k) {
         query,
         keywords: [{ text: query.trim(), weight: 1 }],
         results: SAMPLE_RESULTS.slice(0, Math.max(0, Number(k) || 10)),
-        warnings: [`找不到與「${query.trim()}」直接相關的結果，以下為推薦的樂團演出資訊`],
+        warnings: [],
       },
     };
   }
