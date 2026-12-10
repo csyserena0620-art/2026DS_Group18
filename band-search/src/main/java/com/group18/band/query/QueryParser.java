@@ -31,7 +31,10 @@ public final class QueryParser {
      * 空白分隔；"..."、“...” 內視為一個詞組；先 normalize 再切詞。
      * 同義詞換成標準詞後再查權重、去重，例如「音樂類型 曲風」只剩一個關鍵字「曲風」。
      *
-     * @throws InvalidQueryException 空白輸入、引號未成對、去重前超過 10 個非空關鍵字、單一關鍵字超過 50 字
+     * <p>為了讓任何輸入都能搜尋，格式問題一律寬鬆處理而不報錯：引號未成對時視為在結尾關閉、
+     * 超過 10 個關鍵字只取前 10 個、單一關鍵字超過 50 字就截斷。
+     *
+     * @throws InvalidQueryException 只有在完全沒有可用的字（空白輸入）時
      */
     public ParsedQuery parse(String raw) {
         List<String> terms = splitTerms(TextNormalizer.normalize(raw));
@@ -39,18 +42,23 @@ public final class QueryParser {
             throw new InvalidQueryException("請輸入關鍵字");
         }
         if (terms.size() > MAX_KEYWORDS) {
-            throw new InvalidQueryException("關鍵字最多 10 個");
+            terms = terms.subList(0, MAX_KEYWORDS);
         }
 
         OrderedList keywords = new OrderedList();
         for (String term : terms) {
-            if (term.codePointCount(0, term.length()) > MAX_KEYWORD_LENGTH) {
-                throw new InvalidQueryException("單一關鍵字最多 50 字");
-            }
-            String canonical = synonyms.canonical(term);
+            String canonical = synonyms.canonical(truncate(term));
             keywords.add(new Keyword(canonical, weights.weightOf(canonical)));
         }
         return new ParsedQuery(raw, keywords.toList());
+    }
+
+    /** 依 Unicode 字元（code point）截到 50 字，避免把代理對切成一半。 */
+    private static String truncate(String term) {
+        if (term.codePointCount(0, term.length()) <= MAX_KEYWORD_LENGTH) {
+            return term;
+        }
+        return term.substring(0, term.offsetByCodePoints(0, MAX_KEYWORD_LENGTH));
     }
 
     private static List<String> splitTerms(String query) {
@@ -67,9 +75,7 @@ public final class QueryParser {
                 token.append(character);
             }
         }
-        if (inQuotes) {
-            throw new InvalidQueryException("引號未成對");
-        }
+        // 引號未成對：視為在結尾關閉，剩下的字當成一個詞組
         finishTerm(terms, token);
         return terms;
     }

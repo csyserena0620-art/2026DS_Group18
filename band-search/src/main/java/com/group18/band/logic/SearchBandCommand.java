@@ -9,18 +9,29 @@ import com.group18.band.model.SearchResult;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
 import com.group18.band.rank.RankingService;
+import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → RankHeap 取前 K 名。負責人：A
  *
  * <p>流程見 docs/plan/01-architecture.md §4.1。單一種子讀取失敗不會讓整個搜尋失敗，只會計入 warnings。
+ *
+ * <p>搜尋一定要有東西可看：使用者的關鍵字完全沒命中時（例如其他語言或不相關的詞），
+ * 改用 {@link #FALLBACK_KEYWORDS} 重新排名；若仍沒有命中，就直接列出已爬到的來源首頁。
+ * 兩種情況都會在 warnings 說明這是推薦內容。
  */
 public final class SearchBandCommand extends AbstractCommand<SearchResult> {
+
+    /** 查無命中時改用的通用關鍵字（權重與 WeightTable 一致）。 */
+    static final List<Keyword> FALLBACK_KEYWORDS = List.of(
+            new Keyword("演唱會", 3), new Keyword("曲風", 2), new Keyword("成名曲", 2),
+            new Keyword("樂團", 1), new Keyword("音樂祭", 1), new Keyword("售票", 1));
 
     private final String query;
     private final int k;
@@ -74,11 +85,37 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         // 4. 後序計分、子頁分數加總回母頁，再用 RankHeap 取前 K 名
         List<RankedPage> ranked = rankingService.rank(trees, text -> scorer.score(text, keywords), k);
 
-        // 5. 組成回應
+        // 5. 查無命中時的備援：先用通用關鍵字重新排名，仍為空就直接列出來源首頁
         List<String> warnings = new ArrayList<>();
+        if (ranked.isEmpty() && !trees.isEmpty()) {
+            ranked = rankingService.rank(trees, text -> scorer.score(text, FALLBACK_KEYWORDS), k);
+            if (ranked.isEmpty()) {
+                ranked = listRoots(trees, k);
+            }
+            if (!ranked.isEmpty()) {
+                warnings.add("找不到與「" + parsed.raw().strip() + "」直接相關的結果，以下為推薦的樂團演出資訊");
+            }
+        }
+
+        // 6. 組成回應
         if (failedPages > 0) {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
         return new SearchResult(parsed.raw(), keywords, ranked, warnings);
+    }
+
+    /** 不計分，直接依種子順序列出各來源的首頁（最多 k 筆）。 */
+    private static List<RankedPage> listRoots(List<WebTree> trees, int k) {
+        List<RankedPage> pages = new ArrayList<>();
+        for (WebTree tree : trees) {
+            if (pages.size() >= k) {
+                break;
+            }
+            WebNode root = tree.root();
+            if (root != null) {
+                pages.add(new RankedPage(pages.size() + 1, root.getUrl(), root.getTitle(), 0, 0, Map.of(), List.of()));
+            }
+        }
+        return List.copyOf(pages);
     }
 }

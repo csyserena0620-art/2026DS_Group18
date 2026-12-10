@@ -46,24 +46,22 @@ class QueryParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\"落日飛車", "“落日飛車"})
-    void rejectsAnUnclosedQuote(String query) {
-        assertThatThrownBy(() -> parser.parse(query))
-                .isInstanceOf(InvalidQueryException.class).hasMessage("引號未成對");
+    @ValueSource(strings = {"\"落日飛車 演唱會", "“落日飛車 演唱會"})
+    void treatsAnUnclosedQuoteAsClosedAtTheEnd(String query) {
+        assertThat(parser.parse(query).keywords()).containsExactly(new Keyword("落日飛車 演唱會", 1));
     }
 
     @Test
-    void appliesTheTermLimitBeforeDeduplication() {
+    void keepsOnlyTheFirstTenTerms() {
         assertThat(parser.parse("a b c d e f g h i j").keywords()).hasSize(10);
-        assertThatThrownBy(() -> parser.parse("a b c d e f g h i j a"))
-                .isInstanceOf(InvalidQueryException.class).hasMessageContaining("10");
+        assertThat(parser.parse("a b c d e f g h i j k l").keywords())
+                .extracting(Keyword::text).containsExactly("a", "b", "c", "d", "e", "f", "g", "h", "i", "j");
     }
 
     @Test
-    void countsUnicodeCharactersForTheLengthLimit() {
+    void truncatesLongTermsByUnicodeCharacters() {
         String term = "𠮷".repeat(50);
         assertThat(parser.parse(term).keywords()).containsExactly(new Keyword(term, 1));
-        assertThatThrownBy(() -> parser.parse(term + "𠮷"))
-                .isInstanceOf(InvalidQueryException.class).hasMessageContaining("50");
+        assertThat(parser.parse(term + "𠮷𠮷").keywords()).containsExactly(new Keyword(term, 1));
     }
 }

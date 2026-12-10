@@ -61,11 +61,15 @@ class SearchIntegrationTest {
     }
 
     @Test
-    void queryWithNoHitsReturnsEmptyResults() throws Exception {
-        // 總分為 0 的根頁要排除
-        mockMvc.perform(get("/api/search").param("q", "zzqqxx"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.results").value(empty()));
+    void queryWithNoHitsFallsBackToRecommendations() throws Exception {
+        // 關鍵字完全沒命中（含其他語言）時，改列推薦結果，並以 warning 說明
+        for (String q : new String[] {"zzqqxx", "こんにちは", "Bonjour le monde"}) {
+            mockMvc.perform(get("/api/search").param("q", q))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.results.length()").value(1))
+                    .andExpect(jsonPath("$.results[0].url").value("https://golden.test/"))
+                    .andExpect(jsonPath("$.warnings[0]").value(org.hamcrest.Matchers.containsString("找不到")));
+        }
     }
 
     @Test
@@ -76,11 +80,11 @@ class SearchIntegrationTest {
     }
 
     @Test
-    void unmatchedQuoteIs400() throws Exception {
+    void unmatchedQuoteStillSearches() throws Exception {
         mockMvc.perform(get("/api/search").param("q", "\"落日飛車"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("INVALID_QUERY"))
-                .andExpect(jsonPath("$.message").value("引號未成對"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keywords[0].text").value("落日飛車"))
+                .andExpect(jsonPath("$.results.length()").value(1));
     }
 
     @Test
