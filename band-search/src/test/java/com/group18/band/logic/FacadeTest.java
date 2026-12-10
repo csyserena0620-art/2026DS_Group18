@@ -11,6 +11,7 @@ import com.group18.band.query.Scorer;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.recommend.DecisionTree;
+import com.group18.band.related.RelatedPageFinder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -51,7 +52,7 @@ class FacadeTest {
         BandProperties properties = new BandProperties("fixture", "fixtures", List.of("https://seed.test/"),
                 null, new BandProperties.Search(10, 50));
         facade = new Facade(parserProvider, crawlService, mock(WebTreeBuilder.class), rankingService,
-                mock(Scorer.class), treeProvider, properties);
+                mock(Scorer.class), treeProvider, properties, RelatedPageFinder.NONE);
     }
 
     @Test

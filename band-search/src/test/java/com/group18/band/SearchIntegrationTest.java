@@ -23,7 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "band.fetch-mode=fixture",
         "band.fixture-dir=fixtures/golden",
-        "band.seeds=https://golden.test/"
+        "band.seeds=https://golden.test/",
+        // 不連網：關閉外部相關音樂頁面搜尋，查無命中時直接走種子網站的熱門推薦
+        "band.related.enabled=false"
 })
 @AutoConfigureMockMvc
 class SearchIntegrationTest {
@@ -62,13 +64,13 @@ class SearchIntegrationTest {
 
     @Test
     void queryWithNoHitsFallsBackToRecommendations() throws Exception {
-        // 關鍵字完全沒命中（含其他語言）時，改列推薦結果，並以 warning 說明
+        // 關鍵字完全沒命中（含其他語言）時，改列推薦結果，且不顯示「查無結果」提示
         for (String q : new String[] {"zzqqxx", "こんにちは", "Bonjour le monde", "\"", "“”"}) {
             mockMvc.perform(get("/api/search").param("q", q))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.results.length()").value(1))
                     .andExpect(jsonPath("$.results[0].url").value("https://golden.test/"))
-                    .andExpect(jsonPath("$.warnings[0]").value(org.hamcrest.Matchers.containsString("找不到")));
+                    .andExpect(jsonPath("$.warnings").value(empty()));
         }
     }
 

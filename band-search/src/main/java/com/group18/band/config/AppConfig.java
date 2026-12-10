@@ -14,12 +14,20 @@ import com.group18.band.query.WeightTable;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.recommend.DecisionTree;
+import com.group18.band.related.FirstMatchFinder;
+import com.group18.band.related.HttpTransport;
+import com.group18.band.related.ParallelPageLoader;
+import com.group18.band.related.RelatedPageFinder;
+import com.group18.band.related.TavilyFinder;
+import com.group18.band.related.WikipediaFinder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -30,7 +38,7 @@ import java.util.Locale;
  * 延後到第一次查詢才建立，才不會讓整個應用程式無法啟動。
  */
 @Configuration
-@EnableConfigurationProperties(BandProperties.class)
+@EnableConfigurationProperties({BandProperties.class, RelatedProperties.class})
 public class AppConfig {
 
     @Bean
@@ -81,6 +89,32 @@ public class AppConfig {
     @Bean
     public CrawlService crawlService(Crawler crawler, BandProperties properties) {
         return new CrawlService(crawler, Duration.ofMinutes(properties.crawl().cacheTtlMinutes()));
+    }
+
+    /**
+     * 關鍵字沒命中種子網站時，到外部找相關的音樂頁面：有 Tavily key 時先用 Tavily，沒結果再用維基百科。
+     *
+     * <p>外部頁面一律連網讀取（不受 fetch-mode 影響），且只讀該頁本身（深度 0、不展開子連結），
+     * 由 ParallelPageLoader 同時讀取並快取，不與種子網站的快取混在一起。
+     */
+    @Bean
+    public RelatedPageFinder relatedPageFinder(RelatedProperties related, BandProperties properties,
+                                               WebTreeBuilder treeBuilder) {
+        if (!related.enabled()) {
+            return RelatedPageFinder.NONE;
+        }
+        BandProperties.Crawl c = properties.crawl();
+        HttpTransport http = HttpTransport.jdk(c.timeoutMs(), c.userAgent());
+        ParallelPageLoader pageLoader = new ParallelPageLoader(
+                () -> new Crawler(new HTMLHandler(liveFetcher(properties)), new CrawlConfig(0, 1, 0, true)),
+                related.maxPages(), Duration.ofMinutes(c.cacheTtlMinutes()));
+
+        List<RelatedPageFinder> finders = new ArrayList<>();
+        if (related.hasTavilyKey()) {
+            finders.add(new TavilyFinder(http, related.tavilyApiKey().trim(), related.maxPages()));
+        }
+        finders.add(new WikipediaFinder(http, pageLoader, treeBuilder, related.maxPages()));
+        return new FirstMatchFinder(finders);
     }
 
     @Bean

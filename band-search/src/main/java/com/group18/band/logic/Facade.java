@@ -10,6 +10,7 @@ import com.group18.band.query.Scorer;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.recommend.DecisionTree;
+import com.group18.band.related.RelatedPageFinder;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -30,10 +31,11 @@ public class Facade {
     private final Scorer scorer;
     private final ObjectProvider<DecisionTree> decisionTree;
     private final BandProperties properties;
+    private final RelatedPageFinder relatedFinder;
 
     public Facade(ObjectProvider<QueryParser> parser, CrawlService crawlService, WebTreeBuilder treeBuilder,
                   RankingService rankingService, Scorer scorer, ObjectProvider<DecisionTree> decisionTree,
-                  BandProperties properties) {
+                  BandProperties properties, RelatedPageFinder relatedFinder) {
         this.parser = parser;
         this.crawlService = crawlService;
         this.treeBuilder = treeBuilder;
@@ -41,6 +43,7 @@ public class Facade {
         this.scorer = scorer;
         this.decisionTree = decisionTree;
         this.properties = properties;
+        this.relatedFinder = relatedFinder;
     }
 
     /** 依傳入的指令分派執行。 */
@@ -50,7 +53,7 @@ public class Facade {
 
     public SearchResult search(String q, int k) {
         return distribute(new SearchBandCommand(q, k, parser.getObject(), crawlService, treeBuilder,
-                rankingService, scorer, properties.seeds()));
+                rankingService, scorer, properties.seeds(), relatedFinder));
     }
 
     public Recommendation recommend(RecommendRequest req) {
