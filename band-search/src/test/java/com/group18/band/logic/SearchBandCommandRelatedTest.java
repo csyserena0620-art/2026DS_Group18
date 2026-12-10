@@ -61,6 +61,44 @@ class SearchBandCommandRelatedTest {
         return new WebTree(new WebNode(url, title, body));
     }
 
+    private SearchResult extendedSearch(String q, RelatedPageFinder finder) {
+        return new SearchBandCommand(q, 10, new QueryParser(WeightTable.defaults()), crawlService,
+                new WebTreeBuilder(), new RankingService(), new Scorer(), List.of(SEED), finder, true).execute();
+    }
+
+    @Test
+    void extendedModeRanksSearchedPagesTogetherWithTheSeeds() {
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://w.test/band", "茄子蛋", "茄子蛋 演唱會 茄子蛋"),
+                page(SEED, "重複的種子", "演唱會"));
+
+        SearchResult result = extendedSearch("茄子蛋 演唱會", finder);
+
+        // 外部頁面和種子一起排名；和種子重複的網址不再加入
+        assertThat(result.extraSources()).containsExactly("https://w.test/band");
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/band", SEED);
+    }
+
+    @Test
+    void extendedModeFallsBackToSeedsWhenTheSearchFails() {
+        RelatedPageFinder failing = (terms, topic) -> {
+            throw new IllegalStateException("offline");
+        };
+
+        SearchResult result = extendedSearch("演唱會", failing);
+
+        assertThat(result.extraSources()).isEmpty();
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
+    }
+
+    @Test
+    void baselineModeNeverAddsSearchedPages() {
+        SearchResult result = search("演唱會", (terms, topic) -> List.of(page("https://w.test/x", "X", "演唱會")));
+
+        assertThat(finderCalls).isEmpty();
+        assertThat(result.extraSources()).isEmpty();
+    }
+
     @Test
     void unmatchedQueryShowsRelatedMusicPagesOnly() {
         RelatedPageFinder finder = (terms, topic) -> List.of(

@@ -39,7 +39,7 @@ class WebTreeTest {
         WebTree tree = new WebTree(root);
         List<String> scored = new ArrayList<>();
 
-        tree.applyScores(text -> {
+        tree.applyScores((title, text) -> {
             scored.add(text);
             return switch (text) {
                 case "root" -> new ScoreDetail(5, Map.of("band", 1));
@@ -50,7 +50,7 @@ class WebTreeTest {
         });
 
         assertThat(scored).containsExactly("grandchild", "child", "root");
-        assertThat(root.getSum()).isEqualTo(25);
+        assertThat(root.getSum()).isEqualTo(12.75);
         assertThat(root.getTotalHits()).containsExactlyInAnyOrderEntriesOf(
                 Map.of("band", 3, "live", 1));
     }
@@ -60,12 +60,12 @@ class WebTreeTest {
         WebNode root = new WebNode("root", "Root", "root body");
         WebTree tree = new WebTree(root);
 
-        tree.applyScores(text -> new ScoreDetail(5, Map.of("band", 2)));
+        tree.applyScores((title, text) -> new ScoreDetail(5, Map.of("band", 2)));
         assertThat(tree.size()).isEqualTo(1);
         assertThat(root.getSum()).isEqualTo(5);
         assertThat(root.getTotalHits()).containsExactly(Map.entry("band", 2));
 
-        tree.applyScores(text -> new ScoreDetail(3, Map.of("live", 1)));
+        tree.applyScores((title, text) -> new ScoreDetail(3, Map.of("live", 1)));
 
         assertThat(root.getOwnScore()).isEqualTo(3);
         assertThat(root.getSum()).isEqualTo(3);

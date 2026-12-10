@@ -7,7 +7,7 @@ import com.group18.band.query.Scorer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.function.Function;
+
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -17,7 +17,7 @@ class RankingServiceTest {
     private final RankingService rankingService = new RankingService();
     private final Scorer scorer = new Scorer();
     private final List<Keyword> keywords = List.of(new Keyword("x", 1));
-    private final Function<String, ScoreDetail> scoreText = text -> scorer.score(text, keywords);
+    private final PageScorer scoreText = (title, text) -> scorer.score(text, keywords);
 
     @Test
     void ranksTreesByDescendingScore() {
@@ -64,6 +64,27 @@ class RankingServiceTest {
         assertEquals(1, results.size());
         assertEquals("https://example.com/root", results.get(0).url());
         assertEquals(1.0, results.get(0).ownScore());
+        assertEquals(2.5, results.get(0).totalScore());
+    }
+
+    @Test
+    void childThatIsAlsoASeedKeepsItsOwnRankButIsNotAddedToItsParent() {
+        // 大港開唱底下連到落日飛車的頁面，而落日飛車本身也是種子；網址寫法不同但正規化後相同
+        WebNode festival = new WebNode("https://fest.test/", "Fest", "x");
+        festival.addChild(new WebNode("https://Band.test/#news", "Band copy", "x x x x"));
+        festival.addChild(new WebNode("https://fest.test/lineup", "Lineup", "x x"));
+        WebNode band = new WebNode("https://band.test/", "Band", "x x x x");
+
+        List<RankedPage> results = rankingService.rank(
+                List.of(new WebTree(festival), new WebTree(band)), scoreText, 10);
+
+        assertEquals(List.of("https://band.test/", "https://fest.test/"),
+                results.stream().map(RankedPage::url).toList());
+        // 大港 = 1 + 0.5 × 2（只有 lineup），重複的種子頁不加分也不加命中次數
+        assertEquals(2.0, results.get(1).totalScore());
+        assertEquals(java.util.Map.of("x", 3), results.get(1).hits());
+        assertEquals(List.of("https://fest.test/lineup"),
+                results.get(1).topChildren().stream().map(child -> child.url()).toList());
         assertEquals(4.0, results.get(0).totalScore());
     }
 

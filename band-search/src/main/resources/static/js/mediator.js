@@ -58,13 +58,13 @@ class Mediator {
     }
   }
 
-  /** payload：{ q, k } */
-  async #onSearchSubmit({ q, k }) {
+  /** payload：{ q, k, extended } */
+  async #onSearchSubmit({ q, k, extended = false }) {
     const token = ++this.#searchToken;
     this.#get('searchForm')?.setBusy(true);
     this.#get('results')?.showLoading(q);
     try {
-      const result = await this.#get('viewControl').search(q, k);
+      const result = await this.#get('viewControl').search(q, k, extended);
       if (token === this.#searchToken) this.notify('viewControl', Events.SEARCH_RESULT, result);
     } catch (err) {
       if (token === this.#searchToken) this.notify('viewControl', Events.SEARCH_ERROR, err);

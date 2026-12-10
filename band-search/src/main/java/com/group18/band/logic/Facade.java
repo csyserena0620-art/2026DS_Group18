@@ -52,8 +52,13 @@ public class Facade {
     }
 
     public SearchResult search(String q, int k) {
+        return search(q, k, false);
+    }
+
+    /** @param extended 延伸模式：另外以外部搜尋結果作為候選網頁 */
+    public SearchResult search(String q, int k, boolean extended) {
         return distribute(new SearchBandCommand(q, k, parser.getObject(), crawlService, treeBuilder,
-                rankingService, scorer, properties.seeds(), relatedFinder));
+                rankingService, scorer, properties.seeds(), relatedFinder, extended));
     }
 
     public Recommendation recommend(RecommendRequest req) {

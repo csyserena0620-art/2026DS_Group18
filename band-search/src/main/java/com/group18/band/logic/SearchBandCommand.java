@@ -75,10 +75,20 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     private final Scorer scorer;
     private final List<String> seeds;
     private final RelatedPageFinder relatedFinder;
+    private final boolean extended;
 
+    /** 基準模式：只用指定網頁（種子）排名。 */
     public SearchBandCommand(String query, int k, QueryParser parser, CrawlService crawlService,
                              WebTreeBuilder treeBuilder, RankingService rankingService, Scorer scorer,
                              List<String> seeds, RelatedPageFinder relatedFinder) {
+        this(query, k, parser, crawlService, treeBuilder, rankingService, scorer, seeds, relatedFinder, false);
+    }
+
+    /** @param extended true 時另外用這次的查詢到外部搜尋，把結果也當成候選網頁（延伸模式，需要網路） */
+    public SearchBandCommand(String query, int k, QueryParser parser, CrawlService crawlService,
+                             WebTreeBuilder treeBuilder, RankingService rankingService, Scorer scorer,
+                             List<String> seeds, RelatedPageFinder relatedFinder, boolean extended) {
+        this.extended = extended;
         this.query = query;
         this.k = k;
         this.parser = parser;
@@ -117,8 +127,12 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             }
         }
 
-        // 4. 後序計分、子頁分數加總回母頁，再用 RankHeap 取前 K 名
-        List<RankedPage> ranked = rankingService.rank(trees, text -> scorer.score(text, keywords), k);
+        // 3b. 延伸模式：用這次的查詢到外部搜尋，把找到的頁面也當成種子，和指定網頁一起排名
+        List<String> extraSources = extended ? addSearchedSeeds(keywords, trees) : List.of();
+
+        // 4. 後序計分（含標題加分）、子頁分數打折加回母頁，再用 RankHeap 取前 K 名
+        List<RankedPage> ranked = rankingService.rank(trees,
+                (title, text) -> scorer.score(title, text, keywords), k);
 
         // 5. 種子網站沒命中：依序到外部找音樂相關 → 演藝相關 → 拆字後的演藝相關頁面
         if (ranked.isEmpty() && !keywords.isEmpty()) {
@@ -138,7 +152,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
 
         // 6. 仍沒有結果：在種子網站中列出熱門樂團演出資訊，再不行就直接列出來源首頁
         if (ranked.isEmpty() && !trees.isEmpty()) {
-            ranked = rankingService.rank(trees, text -> scorer.score(text, FALLBACK_KEYWORDS), k);
+            ranked = rankingService.rank(trees, (title, text) -> scorer.score(text, FALLBACK_KEYWORDS), k);
             if (ranked.isEmpty()) {
                 ranked = listRoots(trees, k);
             }
@@ -149,7 +163,41 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         if (failedPages > 0) {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
-        return new SearchResult(parsed.raw(), keywords, ranked, warnings);
+        return new SearchResult(parsed.raw(), keywords, ranked, warnings, extraSources);
+    }
+
+    /**
+     * 計畫書第 3 頁：「或以 Google 搜尋回來的連結作為候選網頁」。用 {@link RelatedPageFinder}
+     * （Tavily 或維基百科）搜尋「關鍵字＋音樂」，把和指定網頁不重複的結果加入 trees，回傳加入的網址。
+     * 外部服務失敗時不加任何頁面，搜尋照常只用指定網頁。
+     */
+    private List<String> addSearchedSeeds(List<Keyword> keywords, List<WebTree> trees) {
+        if (keywords.isEmpty()) {
+            return List.of();
+        }
+        List<WebTree> found;
+        try {
+            found = relatedFinder.find(keywords.stream().map(Keyword::text).toList(), Topic.MUSIC);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+
+        Set<String> known = new HashSet<>();
+        for (String seed : seeds) {
+            known.add(urlKey(seed));
+        }
+        for (WebTree tree : trees) {
+            known.add(urlKey(tree.root().getUrl()));
+        }
+        List<String> added = new ArrayList<>();
+        for (WebTree tree : found) {
+            String url = tree.root().getUrl();
+            if (known.add(urlKey(url))) {
+                trees.add(tree);
+                added.add(url);
+            }
+        }
+        return List.copyOf(added);
     }
 
     /**
@@ -181,7 +229,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             }
         }
 
-        List<RankedPage> scored = rankingService.rank(related, text -> relatedScore(text, keywords, topicOnly),
+        List<RankedPage> scored = rankingService.rank(related, (title, text) -> relatedScore(text, keywords, topicOnly),
                 related.size());
         List<RankedPage> relevant = new ArrayList<>();
         Set<String> seenUrls = new HashSet<>();

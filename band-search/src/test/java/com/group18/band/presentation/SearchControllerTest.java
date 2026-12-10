@@ -64,6 +64,17 @@ class SearchControllerTest {
         verify(facade).search("樂團", 50);
     }
 
+    @Test
+    void modeExtendedTurnsOnExtendedSearch() throws Exception {
+        when(facade.search(anyString(), anyInt(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(emptyResult("落日飛車"));
+
+        mockMvc.perform(get("/api/search").param("q", "落日飛車").param("mode", "Extended"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.extraSources").isArray());
+        verify(facade).search("落日飛車", 10, true);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5"})
     void kBelowOneIsClampedToOne(String k) throws Exception {

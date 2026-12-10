@@ -10,6 +10,7 @@ import com.group18.band.crawler.HybridFetcher;
 import com.group18.band.crawler.JsoupFetcher;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
+import com.group18.band.query.ScoringRules;
 import com.group18.band.query.WeightTable;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTreeBuilder;
@@ -22,6 +23,7 @@ import com.group18.band.related.TavilyFinder;
 import com.group18.band.related.WikipediaFinder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -124,22 +126,30 @@ public class AppConfig {
         return new FirstMatchFinder(finders);
     }
 
+    /** band.scoring-rules：optimized（預設）或 proposal（計畫書基準），見 {@link ScoringRules}。 */
+    @Bean
+    public ScoringRules scoringRules(@Value("${band.scoring-rules:optimized}") String name) {
+        ScoringRules rules = ScoringRules.named(name);
+        LOG.info("計分規則：{}", rules.name());
+        return rules;
+    }
+
     @Bean
     @Lazy
-    public WeightTable weightTable() {
-        return WeightTable.defaults();
+    public WeightTable weightTable(ScoringRules rules) {
+        return rules.weightTable();
     }
 
     /** 依賴 WeightTable，因此也必須延後建立。 */
     @Bean
     @Lazy
-    public QueryParser queryParser(WeightTable weights) {
-        return new QueryParser(weights);
+    public QueryParser queryParser(WeightTable weights, ScoringRules rules) {
+        return new QueryParser(weights, rules.synonymTable());
     }
 
     @Bean
-    public Scorer scorer() {
-        return new Scorer();
+    public Scorer scorer(ScoringRules rules) {
+        return rules.scorer();
     }
 
     @Bean
@@ -148,8 +158,8 @@ public class AppConfig {
     }
 
     @Bean
-    public RankingService rankingService() {
-        return new RankingService();
+    public RankingService rankingService(ScoringRules rules) {
+        return new RankingService(rules.childWeight(), rules.skipSeedChildren());
     }
 
     @Bean

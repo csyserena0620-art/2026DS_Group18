@@ -10,6 +10,7 @@ import com.group18.band.model.SearchResult;
 import com.group18.band.query.InvalidQueryException;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
+import com.group18.band.rank.PageScorer;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
@@ -21,7 +22,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -87,14 +88,14 @@ class SearchBandCommandTest {
         assertThat(result.warnings()).isEmpty();
 
         ArgumentCaptor<List<WebTree>> trees = ArgumentCaptor.forClass(List.class);
-        ArgumentCaptor<Function<String, ScoreDetail>> fn = ArgumentCaptor.forClass(Function.class);
+        ArgumentCaptor<PageScorer> fn = ArgumentCaptor.forClass(PageScorer.class);
         verify(rankingService).rank(trees.capture(), fn.capture(), eq(2));
         assertThat(trees.getValue()).containsExactly(treeA, treeB);
 
-        // 傳給 RankingService 的計分函式必須用解析後的關鍵字呼叫 Scorer
+        // 傳給 RankingService 的計分函式必須用標題和解析後的關鍵字呼叫 Scorer
         ScoreDetail detail = new ScoreDetail(3, Map.of("演唱會", 1));
-        when(scorer.score("正文", KEYWORDS)).thenReturn(detail);
-        assertThat(fn.getValue().apply("正文")).isSameAs(detail);
+        when(scorer.score("標題", "正文", KEYWORDS)).thenReturn(detail);
+        assertThat(fn.getValue().score("標題", "正文")).isSameAs(detail);
     }
 
     @Test
@@ -147,9 +148,9 @@ class SearchBandCommandTest {
         assertThat(result.warnings()).isEmpty();
 
         // 第二次排名要改用通用關鍵字計分
-        ArgumentCaptor<Function<String, ScoreDetail>> fn = ArgumentCaptor.forClass(Function.class);
+        ArgumentCaptor<PageScorer> fn = ArgumentCaptor.forClass(PageScorer.class);
         verify(rankingService, times(2)).rank(anyList(), fn.capture(), eq(10));
-        fn.getAllValues().get(1).apply("正文");
+        fn.getAllValues().get(1).score("標題", "正文");
         verify(scorer).score("正文", SearchBandCommand.FALLBACK_KEYWORDS);
     }
 

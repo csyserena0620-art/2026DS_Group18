@@ -1,13 +1,10 @@
 package com.group18.band.rank;
 
-import com.group18.band.model.ScoreDetail;
-
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * 一個種子網址的網頁階層樹。負責人：D
@@ -58,12 +55,17 @@ public final class WebTree {
         }
     }
 
-    /** 後序走訪中，每個節點先 setOwnScore(scorer.apply(bodyText)) 再 calculateSum()。 */
-    public void applyScores(Function<String, ScoreDetail> scorer) {
+    /** 後序走訪中，每個節點先 setOwnScore(scorer.score(title, bodyText)) 再 calculateSum()。 */
+    public void applyScores(PageScorer scorer) {
+        applyScores(scorer, WebNode.CHILD_WEIGHT);
+    }
+
+    /** 同上，子頁總分加回母頁時乘上 childWeight。 */
+    public void applyScores(PageScorer scorer, double childWeight) {
         Objects.requireNonNull(scorer, "scorer");
         postOrderTraverse(node -> {
-            node.setOwnScore(scorer.apply(node.getBodyText()));
-            node.calculateSum();
+            node.setOwnScore(scorer.score(node.getTitle(), node.getBodyText()));
+            node.calculateSum(childWeight);
         });
     }
 
