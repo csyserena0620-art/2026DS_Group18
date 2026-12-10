@@ -17,11 +17,11 @@ public final class FirstMatchFinder implements RelatedPageFinder {
     }
 
     @Override
-    public List<WebTree> find(List<String> terms) {
+    public List<WebTree> find(List<String> terms, Topic topic) {
         for (RelatedPageFinder finder : finders) {
             List<WebTree> trees;
             try {
-                trees = finder.find(terms);
+                trees = finder.find(terms, topic);
             } catch (RuntimeException e) {
                 continue;
             }

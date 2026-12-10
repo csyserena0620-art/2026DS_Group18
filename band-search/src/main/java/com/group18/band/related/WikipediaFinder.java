@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 用中文維基百科的搜尋 API 找「關鍵字＋音樂」的條目，再以 /zh-tw/ 網址讀取頁面（轉成繁體中文）。
+ * 用中文維基百科的搜尋 API 找「關鍵字＋主題詞（音樂／演員）」的條目，再以 /zh-tw/ 網址讀取頁面（轉成繁體中文）。
  *
  * <p>不需要 API key。每次查詢只發一次搜尋請求，避免被維基百科限流；條目頁面由 PageLoader 同時讀取並快取。
  */
@@ -42,10 +42,10 @@ public final class WikipediaFinder implements RelatedPageFinder {
     }
 
     @Override
-    public List<WebTree> find(List<String> terms) {
+    public List<WebTree> find(List<String> terms, Topic topic) {
         List<String> titles;
         try {
-            titles = searchTitles(String.join(" ", terms) + " 音樂");
+            titles = searchTitles(String.join(" ", terms) + " " + topic.wikipediaSuffix());
         } catch (IOException | RuntimeException e) {
             return List.of();
         }

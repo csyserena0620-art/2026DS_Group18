@@ -82,13 +82,18 @@ class WikipediaFinderTest {
             return List.of(crawled(first, "寶可夢動畫音樂列表"), new CrawlResult(second, List.of(), List.of(second)));
         };
 
-        List<WebTree> trees = new WikipediaFinder(http, loader, new WebTreeBuilder(), 5).find(List.of("寶可夢"));
+        WikipediaFinder finder = new WikipediaFinder(http, loader, new WebTreeBuilder(), 5);
+        List<WebTree> trees = finder.find(List.of("寶可夢"), Topic.MUSIC);
 
         assertThat(requested).containsExactly(List.of(first, second));
         assertThat(trees).extracting(t -> t.root().getTitle()).containsExactly("寶可夢動畫音樂列表");
         assertThat(http.gets).hasSize(1);
         String query = URLDecoder.decode(http.gets.get(0).getRawQuery(), StandardCharsets.UTF_8);
         assertThat(query).contains("list=search", "srlimit=5", "srsearch=寶可夢 音樂");
+
+        finder.find(List.of("郁", "方"), Topic.ENTERTAINMENT);
+        String entertainment = URLDecoder.decode(http.gets.get(1).getRawQuery(), StandardCharsets.UTF_8);
+        assertThat(entertainment).contains("srsearch=郁 方 演員");
     }
 
     @Test
@@ -98,7 +103,7 @@ class WikipediaFinderTest {
         };
 
         List<WebTree> trees = new WikipediaFinder(new FakeHttp("", true), loader, new WebTreeBuilder(), 5)
-                .find(List.of("寶可夢"));
+                .find(List.of("寶可夢"), Topic.MUSIC);
 
         assertThat(trees).isEmpty();
     }
@@ -107,7 +112,7 @@ class WikipediaFinderTest {
     void malformedJsonReturnsEmpty() {
         PageLoader loader = urls -> List.of();
         assertThat(new WikipediaFinder(new FakeHttp("not json", false), loader, new WebTreeBuilder(), 5)
-                .find(List.of("寶可夢"))).isEmpty();
+                .find(List.of("寶可夢"), Topic.MUSIC)).isEmpty();
     }
 
     @Test
@@ -117,6 +122,6 @@ class WikipediaFinderTest {
         };
 
         assertThat(new WikipediaFinder(new FakeHttp(SEARCH_JSON, false), loader, new WebTreeBuilder(), 5)
-                .find(List.of("寶可夢"))).isEmpty();
+                .find(List.of("寶可夢"), Topic.MUSIC)).isEmpty();
     }
 }

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 用 Tavily 搜尋 API 在整個網路上找「關鍵字＋音樂」的頁面。需要 API key（band.related.tavily-api-key）。
+ * 用 Tavily 搜尋 API 在整個網路上找「關鍵字＋主題詞（音樂／演藝）」的頁面。需要 API key（band.related.tavily-api-key）。
  *
  * <p>直接使用 Tavily 回傳的標題與內文摘要當成頁面內容，不再逐頁連線讀取。
  */
@@ -38,9 +38,9 @@ public final class TavilyFinder implements RelatedPageFinder {
     }
 
     @Override
-    public List<WebTree> find(List<String> terms) {
+    public List<WebTree> find(List<String> terms, Topic topic) {
         String body = JSON.writeValueAsString(Map.of(
-                "query", String.join(" ", terms) + " 音樂 歌曲",
+                "query", String.join(" ", terms) + " " + topic.tavilySuffix(),
                 "max_results", maxResults,
                 "search_depth", "basic"));
         try {
