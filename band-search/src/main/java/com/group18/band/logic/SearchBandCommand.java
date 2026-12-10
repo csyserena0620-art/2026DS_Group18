@@ -16,12 +16,16 @@ import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.related.RelatedPageFinder;
 import com.group18.band.related.Topic;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → RankHeap 取前 K 名。負責人：A
@@ -180,6 +184,8 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         List<RankedPage> scored = rankingService.rank(related, text -> relatedScore(text, keywords, topicOnly),
                 related.size());
         List<RankedPage> relevant = new ArrayList<>();
+        Set<String> seenUrls = new HashSet<>();
+        Set<String> seenTitles = new HashSet<>();
         for (RankedPage page : scored) {
             if (relevant.size() >= k) {
                 break;
@@ -187,7 +193,8 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             Set<String> hit = page.hits().keySet();
             boolean mentionsQuery = hit.stream().filter(userTerms::contains).count() >= minQueryHits;
             boolean mentionsTopic = hit.stream().anyMatch(topicTerms::contains);
-            if (mentionsQuery && mentionsTopic) {
+            // 同一頁的不同網址（例如鏡像站）標題相同，只留分數最高的那一筆
+            if (mentionsQuery && mentionsTopic && isFirstOccurrence(page, seenUrls, seenTitles)) {
                 relevant.add(new RankedPage(relevant.size() + 1, page.url(), page.title(), page.totalScore(),
                         page.ownScore(), page.hits(), page.topChildren()));
             }
@@ -207,6 +214,45 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         hits.putAll(topic.hits());
         return new ScoreDetail(Math.min(query.score(), QUERY_SCORE_CAP) + topic.score(), hits);
     }
+
+    /**
+     * 網址（見 {@link #urlKey}）或標題（去掉前後空白、不分大小寫）已經出現過就算重複；
+     * 結果已依分數排序，所以留下的是分數最高的那筆。沒有標題的頁面只比對網址。
+     */
+    private static boolean isFirstOccurrence(RankedPage page, Set<String> seenUrls, Set<String> seenTitles) {
+        String url = urlKey(page.url());
+        String title = page.title() == null ? "" : page.title().strip().toLowerCase(Locale.ROOT);
+        if (seenUrls.contains(url) || (!title.isEmpty() && seenTitles.contains(title))) {
+            return false;
+        }
+        seenUrls.add(url);
+        if (!title.isEmpty()) {
+            seenTitles.add(title);
+        }
+        return true;
+    }
+
+    /**
+     * 比對重複用的網址：解開百分比編碼、去掉結尾的斜線；維基百科的各種語言變體網址
+     * （/wiki/、/zh-tw/、/zh-hant/、手機版 zh.m.wikipedia.org…）都視為同一頁。
+     */
+    static String urlKey(String url) {
+        if (url == null) {
+            return "";
+        }
+        String key;
+        try {
+            key = URLDecoder.decode(url.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            key = url;
+        }
+        key = WIKIPEDIA_VARIANT.matcher(key).replaceFirst("https://$1.wikipedia.org/wiki/");
+        return key.endsWith("/") ? key.substring(0, key.length() - 1) : key;
+    }
+
+    /** 例如 https://zh.m.wikipedia.org/zh-hant/ 或 http://zh.wikipedia.org/zh-tw/，第 1 組是語言代碼。 */
+    private static final Pattern WIKIPEDIA_VARIANT =
+            Pattern.compile("^https?://([a-z-]+)\\.(?:m\\.)?wikipedia\\.org/(?:wiki|zh(?:-[a-z]+)?)/");
 
     /**
      * 把兩個字以上的關鍵字拆成單一的中日韓文字，例如「郁方」→「郁」「方」，權重沿用原關鍵字；

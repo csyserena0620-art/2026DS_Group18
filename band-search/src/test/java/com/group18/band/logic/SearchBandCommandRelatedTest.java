@@ -186,6 +186,46 @@ class SearchBandCommandRelatedTest {
     }
 
     @Test
+    void duplicatePagesAreShownOnlyOnce() {
+        // 同一頁的鏡像站（標題相同、網址不同）與重複的網址都只留分數最高的一筆
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://cn.test/song", "喵喵之歌", "寶可夢 主題曲 歌曲"),
+                page("https://tw.test/song", " 喵喵之歌 ", "寶可夢 主題曲"),
+                page("https://w.test/list", "寶可夢動畫音樂列表", "寶可夢 音樂"),
+                page("https://w.test/list", "寶可夢動畫音樂列表（舊）", "寶可夢 音樂"));
+
+        SearchResult result = search("寶可夢", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://cn.test/song", "https://w.test/list");
+        assertThat(result.results()).extracting(RankedPage::rank).containsExactly(1, 2);
+    }
+
+    @Test
+    void wikipediaVariantUrlsCountAsTheSamePage() {
+        // 同一個維基百科條目的繁體／簡體／手機版網址，標題也可能一繁一簡
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://zh.wikipedia.org/zh-hant/%E9%83%81%E8%8A%B3", "郁芳 - 維基百科", "郁芳 演員 演員 主持人"),
+                page("https://zh.wikipedia.org/wiki/郁芳", "郁芳 - 维基百科", "郁芳 演員 主持人"),
+                page("https://zh.m.wikipedia.org/zh-tw/%E9%83%81%E8%8A%B3", "郁芳（手機版）", "郁芳 演員"),
+                page("https://baike.test/郁芳", "郁芳 百科", "郁芳 演員"));
+
+        SearchResult result = search("郁芳", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://zh.wikipedia.org/zh-hant/%E9%83%81%E8%8A%B3", "https://baike.test/郁芳");
+    }
+
+    @Test
+    void urlKeyNormalizesEncodingTrailingSlashAndWikipediaVariants() {
+        assertThat(SearchBandCommand.urlKey("https://zh.wikipedia.org/zh-tw/%E9%83%81%E8%8A%B3"))
+                .isEqualTo(SearchBandCommand.urlKey("https://zh.m.wikipedia.org/wiki/郁芳/"))
+                .isEqualTo("https://zh.wikipedia.org/wiki/郁芳");
+        assertThat(SearchBandCommand.urlKey("https://a.test/x?q=a+b")).isEqualTo("https://a.test/x?q=a+b");
+        assertThat(SearchBandCommand.urlKey("https://a.test/%zz")).isEqualTo("https://a.test/%zz");
+    }
+
+    @Test
     void latinKeywordsAreNotSplitIntoLetters() {
         search("zzqqxx", (terms, topic) -> List.of());
 
