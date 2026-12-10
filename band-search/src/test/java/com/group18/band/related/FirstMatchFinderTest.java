@@ -15,26 +15,26 @@ class FirstMatchFinderTest {
 
     @Test
     void usesFirstFinderWithResults() {
-        RelatedPageFinder finder = new FirstMatchFinder(List.of(terms -> List.of(TAVILY_PAGE), terms -> List.of(WIKI_PAGE)));
-        assertThat(finder.find(List.of("x"))).containsExactly(TAVILY_PAGE);
+        RelatedPageFinder finder = new FirstMatchFinder(List.of((terms, topic) -> List.of(TAVILY_PAGE), (terms, topic) -> List.of(WIKI_PAGE)));
+        assertThat(finder.find(List.of("x"), Topic.MUSIC)).containsExactly(TAVILY_PAGE);
     }
 
     @Test
     void fallsBackWhenEarlierFinderIsEmptyOrThrows() {
-        RelatedPageFinder empty = terms -> List.of();
-        RelatedPageFinder throwing = terms -> {
+        RelatedPageFinder empty = (terms, topic) -> List.of();
+        RelatedPageFinder throwing = (terms, topic) -> {
             throw new IllegalStateException("boom");
         };
 
-        assertThat(new FirstMatchFinder(List.of(empty, terms -> List.of(WIKI_PAGE))).find(List.of("x")))
+        assertThat(new FirstMatchFinder(List.of(empty, (terms, topic) -> List.of(WIKI_PAGE))).find(List.of("x"), Topic.MUSIC))
                 .containsExactly(WIKI_PAGE);
-        assertThat(new FirstMatchFinder(List.of(throwing, terms -> List.of(WIKI_PAGE))).find(List.of("x")))
+        assertThat(new FirstMatchFinder(List.of(throwing, (terms, topic) -> List.of(WIKI_PAGE))).find(List.of("x"), Topic.MUSIC))
                 .containsExactly(WIKI_PAGE);
-        assertThat(new FirstMatchFinder(List.of(empty, throwing)).find(List.of("x"))).isEmpty();
+        assertThat(new FirstMatchFinder(List.of(empty, throwing)).find(List.of("x"), Topic.MUSIC)).isEmpty();
     }
 
     @Test
     void noneFinderReturnsNothing() {
-        assertThat(RelatedPageFinder.NONE.find(List.of("x"))).isEmpty();
+        assertThat(RelatedPageFinder.NONE.find(List.of("x"), Topic.MUSIC)).isEmpty();
     }
 }

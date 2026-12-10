@@ -13,7 +13,9 @@ import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
+import com.group18.band.model.Keyword;
 import com.group18.band.related.RelatedPageFinder;
+import com.group18.band.related.Topic;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 關鍵字沒命中種子網站時，改找外部相關音樂頁面的流程。用真的 QueryParser、Scorer、RankingService，
+ * 關鍵字沒命中種子網站時，改找外部相關音樂／演藝頁面（必要時拆字）的流程。用真的 QueryParser、Scorer、RankingService，
  * 只把種子爬取與外部搜尋換成假資料，不連網。負責人：A
  */
 class SearchBandCommandRelatedTest {
@@ -33,7 +35,8 @@ class SearchBandCommandRelatedTest {
     private static final String SEED = "https://seed.test/";
 
     private CrawlService crawlService;
-    private List<List<String>> finderCalls;
+    /** 每次外部搜尋記成「主題 關鍵字清單」，例如 "MUSIC [寶可夢]"。 */
+    private List<String> finderCalls;
 
     @BeforeEach
     void setUp() {
@@ -46,9 +49,9 @@ class SearchBandCommandRelatedTest {
     }
 
     private SearchResult search(String q, RelatedPageFinder finder) {
-        RelatedPageFinder recording = terms -> {
-            finderCalls.add(terms);
-            return finder.find(terms);
+        RelatedPageFinder recording = (terms, topic) -> {
+            finderCalls.add(topic + " " + terms);
+            return finder.find(terms, topic);
         };
         return new SearchBandCommand(q, 10, new QueryParser(WeightTable.defaults()), crawlService,
                 new WebTreeBuilder(), new RankingService(), new Scorer(), List.of(SEED), recording).execute();
@@ -60,7 +63,7 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void unmatchedQueryShowsRelatedMusicPagesOnly() {
-        RelatedPageFinder finder = terms -> List.of(
+        RelatedPageFinder finder = (terms, topic) -> List.of(
                 page("https://w.test/music", "寶可夢動畫音樂列表", "寶可夢動畫的主題曲與歌曲，由多位歌手演唱。寶可夢"),
                 page("https://w.test/game", "寶可夢遊戲機制", "寶可夢的屬性、招式與對戰規則"),
                 page("https://w.test/other", "流行音樂", "與查詢無關的音樂條目"),
@@ -68,7 +71,7 @@ class SearchBandCommandRelatedTest {
 
         SearchResult result = search("寶可夢", finder);
 
-        assertThat(finderCalls).containsExactly(List.of("寶可夢"));
+        assertThat(finderCalls).containsExactly("MUSIC [寶可夢]");
         // 只留下同時提到寶可夢與音樂的頁面；分數高的排前面，名次重新從 1 編號
         assertThat(result.results()).extracting(RankedPage::url)
                 .containsExactly("https://w.test/music", "https://w.test/singer");
@@ -82,7 +85,7 @@ class SearchBandCommandRelatedTest {
     void musicContentOutranksPagesThatOnlyRepeatTheQuery() {
         String game = "寶可夢 ".repeat(300) + "遊戲中有一首歌曲";
         String music = "寶可夢 主題曲 主題曲 主題曲 歌手 歌曲 配樂 原聲帶";
-        RelatedPageFinder finder = terms -> List.of(
+        RelatedPageFinder finder = (terms, topic) -> List.of(
                 page("https://w.test/game", "寶可夢遊戲機制", game),
                 page("https://w.test/music", "寶可夢動畫音樂列表", music));
 
@@ -96,7 +99,7 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void noRelevantExternalPageFallsBackToPopularSeedPagesWithoutWarning() {
-        RelatedPageFinder finder = terms -> List.of(page("https://w.test/game", "zzqqxx", "zzqqxx 只是一串亂碼"));
+        RelatedPageFinder finder = (terms, topic) -> List.of(page("https://w.test/game", "zzqqxx", "zzqqxx 只是一串亂碼"));
 
         SearchResult result = search("zzqqxx", finder);
 
@@ -106,7 +109,7 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void failingFinderFallsBackToPopularSeedPages() {
-        RelatedPageFinder finder = terms -> {
+        RelatedPageFinder finder = (terms, topic) -> {
             throw new IllegalStateException("network down");
         };
 
@@ -118,7 +121,7 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void matchingSeedPagesDoNotTriggerExternalSearch() {
-        SearchResult result = search("演唱會", terms -> List.of(page("https://w.test/x", "x", "演唱會 音樂")));
+        SearchResult result = search("演唱會", (terms, topic) -> List.of(page("https://w.test/x", "x", "演唱會 音樂")));
 
         assertThat(finderCalls).isEmpty();
         assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
@@ -126,9 +129,116 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void quotesOnlyQuerySkipsExternalSearch() {
-        SearchResult result = search("\"", terms -> List.of(page("https://w.test/x", "x", "音樂")));
+        SearchResult result = search("\"", (terms, topic) -> List.of(page("https://w.test/x", "x", "音樂")));
 
         assertThat(finderCalls).isEmpty();
         assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
+    }
+
+    @Test
+    void entertainmentPagesAreTheSecondChoiceWhenNoMusicPageMatches() {
+        RelatedPageFinder finder = (terms, topic) -> topic == Topic.MUSIC
+                ? List.of(page("https://w.test/news", "新聞", "郁方 今天的新聞"))
+                : List.of(page("https://w.test/actor", "郁方", "郁方是台灣女演員，出道多年"),
+                        page("https://w.test/food", "美食", "郁方 喜歡的餐廳"));
+
+        SearchResult result = search("郁方", finder);
+
+        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/actor");
+        assertThat(result.results().get(0).hits()).containsKeys("郁方", "演員", "出道");
+    }
+
+    @Test
+    void musicPagesSkipTheEntertainmentSearch() {
+        RelatedPageFinder finder = (terms, topic) -> List.of(page("https://w.test/song", "郁方", "郁方 的歌曲與專輯"));
+
+        SearchResult result = search("郁方", finder);
+
+        assertThat(finderCalls).containsExactly("MUSIC [郁方]");
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/song");
+    }
+
+    @Test
+    void splitsChineseKeywordIntoCharactersAsTheLastExternalTry() {
+        RelatedPageFinder finder = (terms, topic) -> terms.size() == 2
+                ? List.of(page("https://w.test/fang", "方大同", "方大同是歌手與演員"),
+                        page("https://w.test/place", "地名", "郁 方 都是常見的字"))
+                : List.of();
+
+        SearchResult result = search("郁方", finder);
+
+        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]", "ENTERTAINMENT [郁, 方]");
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/fang");
+    }
+
+    @Test
+    void splitSearchNeedsAtLeastHalfOfTheCharacters() {
+        // 「木柵動物園」拆成 5 個字：只提到「物」的演員條目不算，要提到 3 個字以上
+        RelatedPageFinder finder = (terms, topic) -> terms.size() == 5
+                ? List.of(page("https://w.test/actor", "演員", "演員是表演的人物"),
+                        page("https://w.test/zoo", "動物園演唱會", "木柵動物園舉辦演唱會，多位歌手演出"))
+                : List.of();
+
+        SearchResult result = search("木柵動物園", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/zoo");
+    }
+
+    @Test
+    void duplicatePagesAreShownOnlyOnce() {
+        // 同一頁的鏡像站（標題相同、網址不同）與重複的網址都只留分數最高的一筆
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://cn.test/song", "喵喵之歌", "寶可夢 主題曲 歌曲"),
+                page("https://tw.test/song", " 喵喵之歌 ", "寶可夢 主題曲"),
+                page("https://w.test/list", "寶可夢動畫音樂列表", "寶可夢 音樂"),
+                page("https://w.test/list", "寶可夢動畫音樂列表（舊）", "寶可夢 音樂"));
+
+        SearchResult result = search("寶可夢", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://cn.test/song", "https://w.test/list");
+        assertThat(result.results()).extracting(RankedPage::rank).containsExactly(1, 2);
+    }
+
+    @Test
+    void wikipediaVariantUrlsCountAsTheSamePage() {
+        // 同一個維基百科條目的繁體／簡體／手機版網址，標題也可能一繁一簡
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://zh.wikipedia.org/zh-hant/%E9%83%81%E8%8A%B3", "郁芳 - 維基百科", "郁芳 演員 演員 主持人"),
+                page("https://zh.wikipedia.org/wiki/郁芳", "郁芳 - 维基百科", "郁芳 演員 主持人"),
+                page("https://zh.m.wikipedia.org/zh-tw/%E9%83%81%E8%8A%B3", "郁芳（手機版）", "郁芳 演員"),
+                page("https://baike.test/郁芳", "郁芳 百科", "郁芳 演員"));
+
+        SearchResult result = search("郁芳", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://zh.wikipedia.org/zh-hant/%E9%83%81%E8%8A%B3", "https://baike.test/郁芳");
+    }
+
+    @Test
+    void urlKeyNormalizesEncodingTrailingSlashAndWikipediaVariants() {
+        assertThat(SearchBandCommand.urlKey("https://zh.wikipedia.org/zh-tw/%E9%83%81%E8%8A%B3"))
+                .isEqualTo(SearchBandCommand.urlKey("https://zh.m.wikipedia.org/wiki/郁芳/"))
+                .isEqualTo("https://zh.wikipedia.org/wiki/郁芳");
+        assertThat(SearchBandCommand.urlKey("https://a.test/x?q=a+b")).isEqualTo("https://a.test/x?q=a+b");
+        assertThat(SearchBandCommand.urlKey("https://a.test/%zz")).isEqualTo("https://a.test/%zz");
+    }
+
+    @Test
+    void latinKeywordsAreNotSplitIntoLetters() {
+        search("zzqqxx", (terms, topic) -> List.of());
+
+        assertThat(finderCalls).containsExactly("MUSIC [zzqqxx]", "ENTERTAINMENT [zzqqxx]");
+    }
+
+    @Test
+    void splitCharactersKeepsOnlyCjkCharactersOfMultiCharacterKeywords() {
+        List<Keyword> split = SearchBandCommand.splitCharacters(List.of(
+                new Keyword("郁方", 3), new Keyword("方", 1), new Keyword("abc", 1), new Keyword("ポケ", 2)));
+
+        // 「方」本來就是關鍵字，不重複；英文不拆；日文假名照拆
+        assertThat(split).containsExactly(new Keyword("郁", 3), new Keyword("ポ", 2), new Keyword("ケ", 2));
+        assertThat(SearchBandCommand.splitCharacters(List.of(new Keyword("郁", 1)))).isEmpty();
     }
 }

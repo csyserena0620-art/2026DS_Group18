@@ -47,12 +47,15 @@ class TavilyFinderTest {
             }
         };
 
-        List<WebTree> trees = new TavilyFinder(http, "secret-key", 5).find(List.of("寶可夢"));
+        List<WebTree> trees = new TavilyFinder(http, "secret-key", 5).find(List.of("寶可夢"), Topic.MUSIC);
 
         assertThat(trees).hasSize(2);
         assertThat(sent[0]).isEqualTo("https://api.tavily.com/search");
         assertThat(sent[1]).contains("\"query\":\"寶可夢 音樂 歌曲\"", "\"max_results\":5");
         assertThat(sent[2]).isEqualTo("secret-key");
+
+        new TavilyFinder(http, "secret-key", 5).find(List.of("郁方"), Topic.ENTERTAINMENT);
+        assertThat(sent[1]).contains("\"query\":\"郁方 藝人 演員 演藝\"");
     }
 
     @Test
@@ -69,6 +72,6 @@ class TavilyFinderTest {
             }
         };
 
-        assertThat(new TavilyFinder(failing, "bad", 5).find(List.of("寶可夢"))).isEmpty();
+        assertThat(new TavilyFinder(failing, "bad", 5).find(List.of("寶可夢"), Topic.MUSIC)).isEmpty();
     }
 }
