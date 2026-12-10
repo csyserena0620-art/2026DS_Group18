@@ -52,7 +52,7 @@ const SAMPLE_RESULTS = [
 const SAMPLE_KEYWORDS = [{ text: '演唱會', weight: 3 }, { text: '落日飛車', weight: 1 }];
 
 /** 模擬 GET /api/search，回傳 { status, body }。 */
-export async function search(q, k) {
+export async function search(q, k, extended = false) {
   await wait(DELAY_MS);
   const query = String(q ?? '');
 
@@ -77,16 +77,30 @@ export async function search(q, k) {
     };
   }
 
+  // 延伸搜尋：多一筆外部搜尋找到的頁面，並列在 extraSources
+  const results = extended ? [EXTENDED_RESULT, ...SAMPLE_RESULTS.map((r) => ({ ...r, rank: r.rank + 1 }))]
+    : SAMPLE_RESULTS;
   return {
     status: 200,
     body: {
       query,
       keywords: SAMPLE_KEYWORDS,
-      results: SAMPLE_RESULTS.slice(0, Math.max(0, Number(k) || 10)),
+      results: results.slice(0, Math.max(0, Number(k) || 10)),
       warnings: ['有 2 個網頁無法讀取，結果可能不完整'],
+      extraSources: extended ? [EXTENDED_RESULT.url] : [],
     },
   };
 }
+
+const EXTENDED_RESULT = {
+  rank: 1,
+  url: 'https://zh.wikipedia.org/wiki/示範：網路搜尋找到的頁面',
+  title: '示範：延伸搜尋找到的頁面',
+  totalScore: 30.0,
+  ownScore: 30.0,
+  hits: { '落日飛車': 6, '演唱會': 4 },
+  topChildren: [],
+};
 
 // ---------- /api/recommend ----------
 

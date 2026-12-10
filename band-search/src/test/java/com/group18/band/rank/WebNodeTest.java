@@ -24,9 +24,13 @@ class WebNodeTest {
         secondChild.calculateSum();
         root.calculateSum();
 
-        assertThat(root.getSum()).isEqualTo(25);
+        assertThat(root.getSum()).isEqualTo(15);
         assertThat(root.getTotalHits()).containsExactlyInAnyOrderEntriesOf(
                 Map.of("band", 6, "live", 1));
+
+        // 計畫書第 12 頁的例子：子頁全數加回，5 + 11 + 9 = 25
+        root.calculateSum(1.0);
+        assertThat(root.getSum()).isEqualTo(25);
     }
 
     @Test
@@ -45,9 +49,30 @@ class WebNodeTest {
         child.calculateSum();
         root.calculateSum();
 
-        assertThat(root.getSum()).isEqualTo(5);
+        assertThat(root.getSum()).isEqualTo(3.5);
         assertThat(root.getOwnHits()).containsExactly(Map.entry("live", 1));
         assertThat(root.getTotalHits()).containsExactly(Map.entry("live", 5));
+    }
+
+    @Test
+    void childNotCountedInParentAddsNeitherScoreNorHits() {
+        WebNode root = new WebNode("root", "Root", "");
+        WebNode counted = new WebNode("counted", "Counted", "");
+        WebNode seed = new WebNode("seed", "Seed", "");
+        root.addChild(counted);
+        root.addChild(seed);
+        seed.setCountedInParent(false);
+
+        root.setOwnScore(new ScoreDetail(4, Map.of("band", 1)));
+        counted.setOwnScore(new ScoreDetail(6, Map.of("band", 2)));
+        seed.setOwnScore(new ScoreDetail(100, Map.of("band", 50)));
+        counted.calculateSum();
+        seed.calculateSum();
+        root.calculateSum();
+
+        assertThat(root.getSum()).isEqualTo(4 + 0.5 * 6);
+        assertThat(root.getTotalHits()).containsExactly(Map.entry("band", 3));
+        assertThat(seed.getSum()).isEqualTo(100);
     }
 
     @Test

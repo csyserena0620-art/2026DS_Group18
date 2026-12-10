@@ -47,9 +47,9 @@ class SearchIntegrationTest {
                 .andExpect(jsonPath("$.results.length()").value(1))
                 .andExpect(jsonPath("$.results[0].rank").value(1))
                 .andExpect(jsonPath("$.results[0].url").value("https://golden.test/"))
-                // T(root) = B(root) + T(a) + T(b) = 5 + 11 + 9
+                // T(root) = B(root) + 0.5 × (T(a) + T(b)) = 5 + 0.5 × (11 + 9)
                 .andExpect(jsonPath("$.results[0].ownScore").value(5.0))
-                .andExpect(jsonPath("$.results[0].totalScore").value(25.0))
+                .andExpect(jsonPath("$.results[0].totalScore").value(15.0))
                 // 整棵子樹的命中次數：4×3 + 2×2 + 2×2 + 5×1 = 25
                 .andExpect(jsonPath("$.results[0].hits['演唱會']").value(4))
                 .andExpect(jsonPath("$.results[0].hits['成名曲']").value(2))

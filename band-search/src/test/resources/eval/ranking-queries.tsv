@@ -1,0 +1,22 @@
+# 排名品質查詢集：每行為「查詢<TAB>正解<TAB>說明」。
+# 正解寫 fixtures/index.json 裡的快照檔名（不含 .html），多個正解以空白分隔，排進前幾名的任一個都算命中。
+# 正解寫 - 表示 15 個指定網頁中沒有這個樂團的專頁：排名再好也找不到，用來量出「候選頁不足」的程度。
+落日飛車	wiki-sunset-rollercoaster	只有樂團名
+落日飛車 演唱會	wiki-sunset-rollercoaster	樂團頁沒有「演唱會」，售票頁有 40 次
+落日飛車 成名曲	wiki-sunset-rollercoaster	樂團頁寫的是「代表作」
+"Sunset Rollercoaster" 曲風	wiki-sunset-rollercoaster	英文名詞組，樂團頁寫的是「音樂類型」
+草東沒有派對 演唱會	wiki-no-party-for-cao-dong
+草東沒有派對 曲風	wiki-no-party-for-cao-dong
+滅火器 演唱會	wiki-fire-ex
+告五人 演唱會	wiki-accusefive tixcraft-activities	售票頁有告五人的場次，也算正解
+告五人 成名曲	wiki-accusefive
+大象體操 曲風	wiki-elephant-gym	樂團頁寫的是「音樂類型」
+大港開唱	wiki-megaport-festival
+大港開唱 售票	wiki-megaport-festival tixcraft-activities
+浪人祭	kktix-vagabond
+Legacy 演唱會	legacy
+Zepp 演唱會	zepp-new-taipei tixcraft-activities
+"The Wall" 演唱會	kktix-the-wall
+茄子蛋 演唱會	-	只在大港開唱頁被提到
+deca joins	-	只在大港開唱頁被提到
+傷心欲絕 樂團	-	只在大港開唱頁與 The Wall 頁被提到

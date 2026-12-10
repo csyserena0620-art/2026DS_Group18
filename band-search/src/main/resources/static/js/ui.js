@@ -63,6 +63,24 @@ function externalLink(url, text, className) {
 
 const formatScore = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(1) : '—');
 
+/** 分數明細用：整數不帶小數（20），其餘保留一位（12.5）。 */
+const formatPoints = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/**
+ * 總分拆成自身與子頁貢獻；子頁貢獻 = totalScore - ownScore。
+ * 百分比四捨五入後由子頁補足，兩者加起來一定是 100%。
+ */
+function scoreBreakdown(page) {
+  const total = Math.max(0, Number(page.totalScore) || 0);
+  const own = Math.min(total, Math.max(0, Number(page.ownScore) || 0));
+  const children = Math.round((total - own) * 10) / 10;
+  if (total === 0) return { total, own, children, ownPercent: 0, childPercent: 0 };
+  const ownPercent = Math.round((own / total) * 100);
+  return { total, own, children, ownPercent, childPercent: 100 - ownPercent };
+}
+
+let detailsSerial = 0;
+
 // ---------- 搜尋表單 ----------
 
 class SearchForm {
@@ -71,6 +89,7 @@ class SearchForm {
     this.input = root.querySelector('#q');
     this.kSelect = root.querySelector('#k');
     this.submitButton = root.querySelector('#search-button');
+    this.extendedBox = root.querySelector('#extended');
 
     this.input.addEventListener('input', () => this.input.setCustomValidity(''));
     // 範例查詢：屬於搜尋表單自己的按鈕，點了直接帶入並搜尋
@@ -90,7 +109,11 @@ class SearchForm {
       this.input.reportValidity();
       return;
     }
-    mediator.notify('searchForm', Events.SEARCH_SUBMIT, { q, k: Number(this.kSelect.value) });
+    mediator.notify('searchForm', Events.SEARCH_SUBMIT, {
+      q,
+      k: Number(this.kSelect.value),
+      extended: Boolean(this.extendedBox?.checked),
+    });
   }
 
   /** 由 mediator 呼叫（recommend:apply）：填入建議查詢並送出。 */
@@ -164,15 +187,17 @@ class ResultsView {
     }
 
     const keywords = (result.keywords ?? []).map((kw) => `${kw.text}（權重 ${kw.weight}）`).join('、');
+    const extra = new Set(result.extraSources ?? []);
     appendAll(this.status, el('span', { text: `共 ${results.length} 筆結果` }),
-      keywords ? el('span', { className: 'status__keywords', text: `｜關鍵字：${keywords}` }) : null);
+      keywords ? el('span', { className: 'status__keywords', text: `｜關鍵字：${keywords}` }) : null,
+      extra.size > 0
+        ? el('span', { className: 'status__keywords', text: `｜延伸搜尋另外加入 ${extra.size} 個網頁` })
+        : null);
 
-    // 分數長條以本次最高總分為 100%
-    const maxScore = Math.max(...results.map((r) => Number(r.totalScore) || 0), 0);
-    for (const page of results) this.list.append(this.#card(page, result.query, maxScore));
+    for (const page of results) this.list.append(this.#card(page, result.query, extra.has(page.url)));
   }
 
-  #card(page, query, maxScore) {
+  #card(page, query, fromExtendedSearch) {
     const hits = Object.entries(page.hits ?? {}).sort((a, b) => b[1] - a[1]);
     const children = (page.topChildren ?? []).slice(0, 3);
 
@@ -180,16 +205,22 @@ class ResultsView {
       el('span', { className: 'card__rank', text: `#${page.rank}`, attrs: { 'aria-label': `第 ${page.rank} 名` } }),
       el('div', { className: 'card__heading' }, [
         el('h2', { className: 'card__title' }, [externalLink(page.url, page.title || displayUrl(page.url))]),
-        el('p', { className: 'card__url', text: displayUrl(page.url) }),
+        el('p', { className: 'card__url' }, [
+          el('span', { text: displayUrl(page.url) }),
+          fromExtendedSearch ? el('span', { className: 'badge', text: '網路搜尋' }) : null,
+        ]),
       ]),
     ]);
 
-    const bar = el('div', { className: 'card__bar', attrs: { 'aria-hidden': 'true' } }, [el('span')]);
-    const ratio = maxScore > 0 ? (Number(page.totalScore) || 0) / maxScore : 0;
-    bar.firstChild.style.width = `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`;
-
     const hitList = hits.length === 0 ? null : el('ul', { className: 'tags', attrs: { 'aria-label': '命中詞' } },
       hits.map(([word, count]) => el('li', { className: 'tag', text: `${word} ×${count}` })));
+
+    // 排名單位仍是根頁（計畫書第 12 頁）；子頁中分數最高的一頁直接放在卡片上，方便點到真正命中的內容
+    const best = children[0];
+    const bestChild = !best ? null : el('p', { className: 'card__best' }, [
+      el('span', { className: 'card__best-label', text: '最相關子頁' }),
+      externalLink(best.url, best.title || displayUrl(best.url), 'card__best-link'),
+    ]);
 
     const childSection = children.length === 0 ? null : el('div', { className: 'card__children' }, [
       el('h3', { text: '相關子頁' }),
@@ -209,18 +240,71 @@ class ResultsView {
       },
     });
 
+    const { toggle, details } = this.#scoreDetails(page, childSection);
+
     const rankClass = [1, 2, 3].includes(Number(page.rank)) ? ` card--rank-${page.rank}` : '';
     return el('article', { className: `card${rankClass}` }, [
       header,
-      el('div', { className: 'card__scores' }, [
-        el('span', { className: 'card__total', text: `總分 ${formatScore(page.totalScore)}` }),
-        bar,
-        el('span', { className: 'muted', text: `自身 ${formatScore(page.ownScore)}` }),
-      ]),
       hitList,
-      childSection,
-      google,
+      bestChild,
+      el('div', { className: 'card__actions' }, [toggle, google]),
+      details,
     ]);
+  }
+
+  /**
+   * 可展開的「分數明細」：預設收合，所有分數、百分比與比例條都只在展開後出現。
+   * 收合時內容設為 inert，鍵盤與螢幕閱讀器都不會進到看不見的連結。
+   */
+  #scoreDetails(page, childSection) {
+    const id = `score-details-${++detailsSerial}`;
+    const { total, own, children, ownPercent, childPercent } = scoreBreakdown(page);
+
+    const summary = total === 0
+      ? [el('p', { className: 'breakdown__empty', text: '無分數可分配' })]
+      : [
+        el('div', {
+          className: 'breakdown__bar',
+          attrs: { role: 'img', 'aria-label': `自身占 ${ownPercent}%，子頁貢獻占 ${childPercent}%` },
+        }, [
+          el('span', { className: 'breakdown__own' }),
+          el('span', { className: 'breakdown__children' }),
+        ]),
+        el('ul', { className: 'breakdown__legend' }, [
+          el('li', { className: 'breakdown__item breakdown__item--own', text: `自身 ${formatPoints(own)} 分（${ownPercent}%）` }),
+          el('li', {
+            className: 'breakdown__item breakdown__item--children',
+            text: `子頁貢獻 ${formatPoints(children)} 分（${childPercent}%）`,
+          }),
+        ]),
+      ];
+    if (total > 0) {
+      summary[0].children[0].style.width = `${ownPercent}%`;
+      summary[0].children[1].style.width = `${childPercent}%`;
+    }
+
+    const inner = el('div', { className: 'breakdown' }, [
+      el('p', { className: 'breakdown__total', text: `總分 ${formatPoints(total)} 分` }),
+      ...summary,
+      childSection,
+    ]);
+    inner.inert = true;
+    const details = el('div', { className: 'card__details', attrs: { id } }, [inner]);
+
+    const toggle = el('button', {
+      className: 'card__toggle',
+      attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': id },
+    }, [
+      el('span', { text: '分數明細' }),
+      el('span', { className: 'card__toggle-icon', text: '▾', attrs: { 'aria-hidden': 'true' } }),
+    ]);
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      details.classList.toggle('is-open', open);
+      inner.inert = !open;
+    });
+    return { toggle, details };
   }
 }
 

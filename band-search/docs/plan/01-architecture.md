@@ -189,7 +189,7 @@ public class InvalidQueryException extends RuntimeException { InvalidQueryExcept
 
 public final class WeightTable {
     public static WeightTable defaults();                      // 演唱會 3、成名曲 2、曲風 2、樂團 1
-    public int weightOf(String normalizedText);                // 不在表內回傳 1
+    public int weightOf(String normalizedText);                // 不在表內回傳 3（樂團名等）
 }
 
 public final class OrderedList {          // 自行實作單向鏈結串列
@@ -208,13 +208,16 @@ public final class QueryParser {
 }
 
 public final class KeywordCounter {
-    /** 不重疊出現次數：找到後從 index + keyword.length() 繼續找；keyword 為空回傳 0 */
+    /** 不重疊出現次數：找到後從 index + keyword.length() 繼續找；keyword 為空回傳 0。
+     *  英數字只算完整單字（band 不算 husband），中文為子字串 */
     public static int countNonOverlapping(String text, String keyword);
 }
 
 public final class Scorer {
-    /** B(p) = Σ Count(p, qᵢ) × wᵢ；bodyText 先經 TextNormalizer */
+    /** B(p) = Σ min(Count(p, qᵢ), 5) × wᵢ；bodyText 先經 TextNormalizer；hits 為原始次數 */
     public ScoreDetail score(String bodyText, List<Keyword> keywords);
+    /** 同上，再加標題加分：不在權重表的詞出現在標題時加一次 2 × wᵢ */
+    public ScoreDetail score(String title, String bodyText, List<Keyword> keywords);
 }
 ```
 
@@ -225,7 +228,8 @@ public final class WebNode {
     WebNode(String url, String title, String bodyText);
     void addChild(WebNode child);
     void setOwnScore(ScoreDetail d);       // 寫入 ownScore、ownHits
-    void calculateSum();                   // sum = ownScore + Σ child.sum；totalHits 同樣合併子節點
+    void calculateSum();                   // sum = ownScore + 0.5 × Σ child.sum；totalHits 同樣合併子節點；
+                                           // countedInParent = false 的子節點（本身是種子）不加分也不加命中
     // getters：url, title, bodyText, children, ownScore, ownHits, sum, totalHits
 }
 
@@ -233,8 +237,8 @@ public final class WebTree {
     WebTree(WebNode root);
     WebNode root(); int size();
     void postOrderTraverse(Consumer<WebNode> visit);
-    /** 後序走訪：每個節點先 setOwnScore(scorer.apply(bodyText))，再 calculateSum() */
-    void applyScores(Function<String, ScoreDetail> scorer);
+    /** 後序走訪：每個節點先 setOwnScore(scorer.score(title, bodyText))，再 calculateSum() */
+    void applyScores(PageScorer scorer);
 }
 
 public final class WebTreeBuilder {

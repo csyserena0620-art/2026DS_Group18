@@ -33,10 +33,11 @@ class ViewControl {
     return new URLSearchParams(window.location.search).get('mock') === '1';
   }
 
-  /** GET /api/search?q=&k= → SearchResult */
-  search(q, k) {
+  /** GET /api/search?q=&k=[&mode=extended] → SearchResult */
+  search(q, k, extended = false) {
     const params = new URLSearchParams({ q, k: String(k) });
-    return this.#request(`/api/search?${params}`, { method: 'GET' }, (mock) => mock.search(q, k));
+    if (extended) params.set('mode', 'extended');
+    return this.#request(`/api/search?${params}`, { method: 'GET' }, (mock) => mock.search(q, k, extended));
   }
 
   /** POST /api/recommend（body 為 RecommendRequest）→ Recommendation */

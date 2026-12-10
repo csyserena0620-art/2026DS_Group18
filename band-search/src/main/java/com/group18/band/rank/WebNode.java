@@ -12,10 +12,14 @@ import java.util.Map;
  */
 public final class WebNode {
 
+    /** 子頁總分加到母頁時乘上的折扣，避免綜合型頁面靠大量子頁永遠排第一。 */
+    public static final double CHILD_WEIGHT = 0.5;
+
     private final String url;
     private final String title;
     private final String bodyText;
     private final List<WebNode> children = new ArrayList<>();
+    private boolean countedInParent = true;
     private double ownScore;
     private Map<String, Integer> ownHits = Map.of();
     private double sum;
@@ -37,15 +41,36 @@ public final class WebNode {
         ownHits = Map.copyOf(d.hits());
     }
 
-    /** 假設子節點已算好：sum = ownScore + Σ child.sum；totalHits 同樣合併子節點。 */
+    /**
+     * 假設子節點已算好：sum = ownScore + {@value #CHILD_WEIGHT} × Σ child.sum；totalHits 同樣合併子節點。
+     * 標記為不計入母頁的子節點（例如本身也是種子的頁面）不加分數也不加命中次數。
+     */
     public void calculateSum() {
-        sum = ownScore;
+        calculateSum(CHILD_WEIGHT);
+    }
+
+    /** 同 {@link #calculateSum()}，但子頁比例由呼叫端指定；計畫書的 T(p) = B(p) + Σ T(c) 即 childWeight = 1。 */
+    public void calculateSum(double childWeight) {
+        double childSum = 0;
         Map<String, Integer> hits = new HashMap<>(ownHits);
         for (WebNode child : children) {
-            sum += child.sum;
+            if (!child.countedInParent) {
+                continue;
+            }
+            childSum += child.sum;
             child.totalHits.forEach((keyword, count) -> hits.merge(keyword, count, Integer::sum));
         }
+        sum = ownScore + childWeight * childSum;
         totalHits = Map.copyOf(hits);
+    }
+
+    /** 設為 false 時，這個節點（含它的子樹）不再加回母頁；它自己的分數照算。 */
+    public void setCountedInParent(boolean countedInParent) {
+        this.countedInParent = countedInParent;
+    }
+
+    public boolean isCountedInParent() {
+        return countedInParent;
     }
 
     public String getUrl() {
