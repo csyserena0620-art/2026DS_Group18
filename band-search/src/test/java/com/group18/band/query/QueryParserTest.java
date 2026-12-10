@@ -39,10 +39,18 @@ class QueryParserTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"　\t\n ", "\"\"", "\"   \"", "“” \"\""})
-    void rejectsQueriesWithoutTerms(String query) {
+    @ValueSource(strings = {"　\t\n "})
+    void rejectsBlankQueries(String query) {
         assertThatThrownBy(() -> parser.parse(query))
                 .isInstanceOf(InvalidQueryException.class).hasMessage("請輸入關鍵字");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"", "\"\"", "\"   \"", "“” \"\"", "＂"})
+    void quotesOnlyGiveNoKeywordsInsteadOfAnError(String query) {
+        var parsed = parser.parse(query);
+        assertThat(parsed.raw()).isEqualTo(query);
+        assertThat(parsed.keywords()).isEmpty();
     }
 
     @ParameterizedTest

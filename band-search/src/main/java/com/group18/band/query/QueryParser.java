@@ -33,14 +33,16 @@ public final class QueryParser {
      *
      * <p>為了讓任何輸入都能搜尋，格式問題一律寬鬆處理而不報錯：引號未成對時視為在結尾關閉、
      * 超過 10 個關鍵字只取前 10 個、單一關鍵字超過 50 字就截斷。
+     * 只有引號（例如 {@code "}、{@code “”}）時回傳空的關鍵字清單，由搜尋改列推薦結果。
      *
-     * @throws InvalidQueryException 只有在完全沒有可用的字（空白輸入）時
+     * @throws InvalidQueryException 只有在輸入完全空白（null、空字串或只有空白字元）時
      */
     public ParsedQuery parse(String raw) {
-        List<String> terms = splitTerms(TextNormalizer.normalize(raw));
-        if (terms.isEmpty()) {
+        String normalized = TextNormalizer.normalize(raw);
+        if (normalized.isEmpty()) {
             throw new InvalidQueryException("請輸入關鍵字");
         }
+        List<String> terms = splitTerms(normalized);
         if (terms.size() > MAX_KEYWORDS) {
             terms = terms.subList(0, MAX_KEYWORDS);
         }

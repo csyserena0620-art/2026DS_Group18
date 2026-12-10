@@ -63,7 +63,7 @@ class SearchIntegrationTest {
     @Test
     void queryWithNoHitsFallsBackToRecommendations() throws Exception {
         // 關鍵字完全沒命中（含其他語言）時，改列推薦結果，並以 warning 說明
-        for (String q : new String[] {"zzqqxx", "こんにちは", "Bonjour le monde"}) {
+        for (String q : new String[] {"zzqqxx", "こんにちは", "Bonjour le monde", "\"", "“”"}) {
             mockMvc.perform(get("/api/search").param("q", q))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.results.length()").value(1))
