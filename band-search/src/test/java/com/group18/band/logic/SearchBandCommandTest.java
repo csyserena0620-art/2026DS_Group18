@@ -170,6 +170,14 @@ class SearchBandCommandTest {
     }
 
     @Test
+    void shortenKeepsShortTextAndTruncatesLongTextByCodePoints() {
+        assertThat(SearchBandCommand.shorten("落日飛車")).isEqualTo("落日飛車");
+        assertThat(SearchBandCommand.shorten("x".repeat(30))).isEqualTo("x".repeat(30));
+        assertThat(SearchBandCommand.shorten("x".repeat(2000))).isEqualTo("x".repeat(30) + "…");
+        assertThat(SearchBandCommand.shorten("𠮷".repeat(31))).isEqualTo("𠮷".repeat(30) + "…");
+    }
+
+    @Test
     void invalidQueryPropagatesWithoutCrawling() {
         when(parser.parse("落日飛車 演唱會")).thenThrow(new InvalidQueryException("引號未成對"));
 

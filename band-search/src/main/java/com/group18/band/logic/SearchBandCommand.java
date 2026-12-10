@@ -93,7 +93,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
                 ranked = listRoots(trees, k);
             }
             if (!ranked.isEmpty()) {
-                warnings.add("找不到與「" + parsed.raw().strip() + "」直接相關的結果，以下為推薦的樂團演出資訊");
+                warnings.add("找不到與「" + shorten(parsed.raw().strip()) + "」直接相關的結果，以下為推薦的樂團演出資訊");
             }
         }
 
@@ -102,6 +102,17 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
         return new SearchResult(parsed.raw(), keywords, ranked, warnings);
+    }
+
+    /** 提示訊息中顯示的查詢最多幾個字，避免超長輸入撐破畫面。 */
+    static final int WARNING_QUERY_MAX_LENGTH = 30;
+
+    /** 超過 {@link #WARNING_QUERY_MAX_LENGTH} 個 Unicode 字元就截斷並加上「…」。 */
+    static String shorten(String text) {
+        if (text.codePointCount(0, text.length()) <= WARNING_QUERY_MAX_LENGTH) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, WARNING_QUERY_MAX_LENGTH)) + "…";
     }
 
     /** 不計分，直接依種子順序列出各來源的首頁（最多 k 筆）。 */

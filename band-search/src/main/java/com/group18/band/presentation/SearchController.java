@@ -32,7 +32,8 @@ public class SearchController {
     @GetMapping("/search")
     public SearchResult search(@RequestParam("q") String q, @RequestParam(value = "k", required = false) Integer k) {
         int requested = (k == null) ? properties.search().defaultK() : k;
-        return facade.search(q, Math.min(requested, properties.search().maxK()));
+        // k 限制在 1 ~ maxK：k ≤ 0 時至少回 1 筆，確保一定有結果
+        return facade.search(q, Math.max(1, Math.min(requested, properties.search().maxK())));
     }
 
     @PostMapping("/recommend")

@@ -8,6 +8,8 @@ import com.group18.band.model.Recommendation;
 import com.group18.band.model.SearchResult;
 import com.group18.band.query.InvalidQueryException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -60,6 +62,16 @@ class SearchControllerTest {
         mockMvc.perform(get("/api/search").param("q", "樂團").param("k", "999"))
                 .andExpect(status().isOk());
         verify(facade).search("樂團", 50);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-5"})
+    void kBelowOneIsClampedToOne(String k) throws Exception {
+        when(facade.search(anyString(), anyInt())).thenReturn(emptyResult("樂團"));
+
+        mockMvc.perform(get("/api/search").param("q", "樂團").param("k", k))
+                .andExpect(status().isOk());
+        verify(facade).search("樂團", 1);
     }
 
     @Test
