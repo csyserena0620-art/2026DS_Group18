@@ -11,6 +11,7 @@ import com.group18.band.query.InvalidQueryException;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
 import com.group18.band.rank.RankingService;
+import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -101,7 +103,8 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
         when(treeBuilder.build(a)).thenReturn(treeA);
         when(crawlService.getOrCrawl(SEED_B)).thenThrow(new IllegalStateException("boom"));
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+        RankedPage page = new RankedPage(1, SEED_A, "A", 3, 3, Map.of("演唱會", 1), List.of());
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
 
         SearchResult result = command(10, List.of(SEED_A, SEED_B)).execute();
 
@@ -122,6 +125,56 @@ class SearchBandCommandTest {
         verify(rankingService).rank(eq(List.of()), any(), eq(10));
         assertThat(result.results()).isEmpty();
         assertThat(result.warnings()).containsExactly("有 1 個網頁無法讀取，結果可能不完整");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void noHitsFallsBackToGeneralKeywords() {
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
+        WebTree treeA = mock(WebTree.class);
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(treeBuilder.build(a)).thenReturn(treeA);
+        RankedPage fallback = new RankedPage(1, SEED_A, "A", 3, 3, Map.of("演唱會", 1), List.of());
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(), List.of(fallback));
+
+        SearchResult result = command(10, List.of(SEED_A)).execute();
+
+        assertThat(result.results()).containsExactly(fallback);
+        assertThat(result.keywords()).isEqualTo(KEYWORDS);
+        assertThat(result.warnings()).containsExactly("找不到與「落日飛車 演唱會」直接相關的結果，以下為推薦的樂團演出資訊");
+
+        // 第二次排名要改用通用關鍵字計分
+        ArgumentCaptor<Function<String, ScoreDetail>> fn = ArgumentCaptor.forClass(Function.class);
+        verify(rankingService, times(2)).rank(anyList(), fn.capture(), eq(10));
+        fn.getAllValues().get(1).apply("正文");
+        verify(scorer).score("正文", SearchBandCommand.FALLBACK_KEYWORDS);
+    }
+
+    @Test
+    void noHitsEvenWithFallbackListsSourceRoots() {
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
+        CrawlResult b = new CrawlResult(SEED_B, List.of(), List.of());
+        WebTree treeA = new WebTree(new WebNode(SEED_A, "A 首頁", ""));
+        WebTree treeB = new WebTree(new WebNode(SEED_B, "B 首頁", ""));
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(crawlService.getOrCrawl(SEED_B)).thenReturn(b);
+        when(treeBuilder.build(a)).thenReturn(treeA);
+        when(treeBuilder.build(b)).thenReturn(treeB);
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+
+        SearchResult result = command(1, List.of(SEED_A, SEED_B)).execute();
+
+        assertThat(result.results()).containsExactly(
+                new RankedPage(1, SEED_A, "A 首頁", 0, 0, Map.of(), List.of()));
+        assertThat(result.warnings()).hasSize(1);
+    }
+
+    @Test
+    void shortenKeepsShortTextAndTruncatesLongTextByCodePoints() {
+        assertThat(SearchBandCommand.shorten("落日飛車")).isEqualTo("落日飛車");
+        assertThat(SearchBandCommand.shorten("x".repeat(30))).isEqualTo("x".repeat(30));
+        assertThat(SearchBandCommand.shorten("x".repeat(2000))).isEqualTo("x".repeat(30) + "…");
+        assertThat(SearchBandCommand.shorten("𠮷".repeat(31))).isEqualTo("𠮷".repeat(30) + "…");
     }
 
     @Test

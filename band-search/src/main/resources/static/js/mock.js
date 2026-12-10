@@ -1,8 +1,8 @@
 /**
  * 假後端（只在網址帶 ?mock=1 時由 viewControl 載入）。資料格式照 01-architecture.md §7。
  * 用特定查詢重現各種畫面狀態：
- *   - 查詢含奇數個 "        → 400 INVALID_QUERY「引號未成對」
- *   - 查詢含「查無」        → 查無結果
+ *   - 查詢含「查無」        → 沒命中，改列推薦結果（含說明 warning）
+ *   - 查詢含「離線」        → 所有來源都讀不到（空結果）
  *   - 查詢含「錯誤」        → 500 伺服器錯誤
  *   - 其他                  → §7 範例（含 warnings）
  * /api/recommend 依 §6.4 規則回應；沒選目的、或選追蹤展演卻沒答是否限定台灣 → complete=false。
@@ -59,14 +59,22 @@ export async function search(q, k) {
   if (query.trim() === '') {
     return { status: 400, body: { error: 'INVALID_QUERY', message: '查詢不可為空白' } };
   }
-  if ((query.match(/"/g) ?? []).length % 2 === 1) {
-    return { status: 400, body: { error: 'INVALID_QUERY', message: '引號未成對' } };
-  }
   if (query.includes('錯誤')) {
     return { status: 500, body: { error: 'INTERNAL', message: '模擬伺服器錯誤' } };
   }
+  if (query.includes('離線')) {
+    return { status: 200, body: { query, keywords: [], results: [], warnings: ['有 6 個網頁無法讀取，結果可能不完整'] } };
+  }
   if (query.includes('查無')) {
-    return { status: 200, body: { query, keywords: [], results: [], warnings: [] } };
+    return {
+      status: 200,
+      body: {
+        query,
+        keywords: [{ text: query.trim(), weight: 1 }],
+        results: SAMPLE_RESULTS.slice(0, Math.max(0, Number(k) || 10)),
+        warnings: [`找不到與「${query.trim()}」直接相關的結果，以下為推薦的樂團演出資訊`],
+      },
+    };
   }
 
   return {

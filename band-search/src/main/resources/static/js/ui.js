@@ -157,8 +157,9 @@ class ResultsView {
     const results = result?.results ?? [];
     if (results.length === 0) {
       this.status.classList.add('status--empty');
-      appendAll(this.status, el('strong', { text: '查無結果。' }),
-        el('span', { text: '試試減少關鍵字，或改用其他說法。' }));
+      // 後端查無命中時會自動改列推薦結果；會走到這裡只剩「所有來源網站都讀不到」
+      appendAll(this.status, el('strong', { text: '暫時無法取得資料。' }),
+        el('span', { text: '來源網站目前連不上，請稍後再試。' }));
       return;
     }
 
