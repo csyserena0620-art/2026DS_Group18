@@ -19,7 +19,7 @@
 }
 
 :root {
-  --bg: #1c1a17;
+  --bg: #1e1812;
   --panel: #26231f;
   --panel-2: #2f2b26;
   --line: #4a443c;
@@ -64,6 +64,7 @@ body {
   line-height: 1.65;
   color: var(--text);
   background:
+    radial-gradient(ellipse 70% 55% at 50% 22%, rgb(140 104 66 / 28%), transparent 70%),
     radial-gradient(ellipse at 50% -10%, rgb(216 178 92 / 10%), transparent 55%),
     radial-gradient(ellipse at 50% 120%, rgb(0 0 0 / 60%), transparent 60%),
     var(--bg);
@@ -143,8 +144,8 @@ a:hover { color: var(--cream); }
   padding: 12px 24px;
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand__mark { width: 40px; height: 44px; flex: 0 0 auto; }
-.brand__text { margin: 0; display: grid; line-height: 1.1; }
+.brand__mark { width: 28px; height: 28px; flex: 0 0 auto; color: var(--cream); }
+.brand__text { margin: 0; display: flex; align-items: baseline; gap: 12px; line-height: 1.1; }
 .brand__name {
   font-family: var(--display);
   font-size: 1.6rem;
@@ -154,15 +155,16 @@ a:hover { color: var(--cream); }
   color: var(--cream);
   white-space: nowrap;
 }
-.brand__tag { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--muted); }
+.brand__tag { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.06em; color: var(--cream); }
 
 .onair {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
+  margin-left: auto;
   border: 1.5px solid #c9442c;
-  border-radius: 999px;
+  border-radius: 4px;
   font-family: var(--display);
   font-size: 0.78rem;
   font-weight: 700;
@@ -192,12 +194,21 @@ a:hover { color: var(--cream); }
   font-weight: 700;
   white-space: nowrap;
 }
-.badge--mock { margin-left: auto; }
+.badge--mock {
+  padding: 2px 12px;
+  border: 1.5px solid rgb(239 230 210 / 80%);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cream);
+  font-family: var(--display);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+}
 
 /* ---------- 主視覺 ---------- */
 .hero {
   position: relative;
-  padding: 40px 0 8px;
+  padding: 34px 0 0;
   text-align: center;
 }
 .hero__text { position: relative; z-index: 1; }
@@ -229,57 +240,62 @@ a:hover { color: var(--cream); }
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: 0.005em;
-  color: var(--cream);
+  color: #f1e3c4;
   text-shadow: 0 0 28px rgb(239 230 210 / 22%), 0 2px 10px rgb(0 0 0 / 45%);
 }
-.hero__sub { margin: 12px auto 0; max-width: 34em; color: var(--muted); }
+.hero__sub { margin: 10px auto 0; max-width: 36em; color: var(--cream); font-size: 1.12rem; font-weight: 700; letter-spacing: 0.04em; }
 
 /* ---------- 主要區塊 ---------- */
 .main { position: relative; z-index: 3; padding-bottom: 40px; }
 
-/* ---------- 搜尋：一組平面的爵士鼓 ---------- */
-/* 舞台的位置與大小都用 cqw（舞台寬度的百分比），整組鼓跟著寬度等比例縮放 */
+/* ---------- 搜尋：照片風格的爵士鼓 ---------- */
+/*
+ * 以 1376px 寬的畫面為基準排版，--u 是「基準 1px」換算成目前寬度的長度，
+ * 鼓、銅鈸、文字都跟著畫面寬度等比例縮放；寬度不足 900px 時改成由上往下排。
+ */
+.main { container-type: inline-size; }
+.kit, .welcome { --u: calc(min(100cqw, 1376px) / 1376); }
 .kit {
   --focus: var(--gold);
   position: relative;
-  width: min(100% - 32px, 1040px);
-  margin: 4px auto 0;
-  aspect-ratio: 100 / 70;
-  container-type: inline-size;
+  width: calc(1376 * var(--u));
+  height: calc(730 * var(--u));
+  margin: calc(150 * var(--u)) auto 0;
+  font-size: max(12px, calc(16 * var(--u)));
 }
 .kit > * { position: absolute; }
 
-/* 鼓：深色鼓皮、一圈金屬鼓框與張力螺絲、下方露出一截木色鼓身 */
+/* 鼓：暖灰褐色鼓皮、鍍鉻鼓框與張力螺絲、下方露出一截深紅木色鼓身 */
 .drum {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   border-radius: 50%;
   color: var(--cream);
-  background: radial-gradient(circle at 50% 42%, #4b433a 0%, #3b342c 55%, #2f2923 100%);
+  background: radial-gradient(circle at 50% 42%, #7a6d5d 0%, #6a5d4e 45%, #5b4f41 100%);
   box-shadow:
-    0 0 0 3px #1c1a17,
-    0 0 0 10px #8f867a,
-    0 0 0 12px #5c554c,
-    0 16px 0 12px #5e3226,
-    0 16px 0 14px #3e2018,
-    0 30px 44px 10px rgb(0 0 0 / 45%);
+    inset 0 0 calc(18 * var(--u)) rgb(0 0 0 / 30%),
+    0 0 0 calc(4 * var(--u)) #2a221b,
+    0 0 0 calc(12 * var(--u)) #b9b2a7,
+    0 0 0 calc(14 * var(--u)) #6f6960,
+    0 calc(20 * var(--u)) 0 calc(14 * var(--u)) #4a2219,
+    0 calc(34 * var(--u)) calc(50 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 50%);
 }
 .drum::before {                       /* 張力螺絲 */
   content: "";
   position: absolute;
-  inset: -9px;
+  inset: calc(-12 * var(--u));
   border-radius: 50%;
-  border: 4px dotted #cfc5b0;
-  opacity: 0.5;
+  border: calc(5 * var(--u)) dotted #ece6dc;
+  opacity: 0.55;
   pointer-events: none;
 }
-.drum::after {                        /* 鼓皮中央淡淡的打擊痕 */
+.drum::after {                        /* 鼓皮中央的打擊痕 */
   content: "";
   position: absolute;
-  inset: 26%;
+  inset: 24%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(239 230 210 / 7%), transparent 70%);
+  background: radial-gradient(circle, rgb(239 230 210 / 9%), transparent 70%);
   pointer-events: none;
 }
 .drum__content {
@@ -287,98 +303,115 @@ a:hover { color: var(--cream); }
   z-index: 1;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  width: 72%;
+  gap: 0.7em;
+  width: 70%;
   text-align: center;
 }
-.kit label,
-.drum__label {
+.kit label {
   display: block;
   margin: 0;
-  font-family: var(--display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--gold);
+  font-size: 1.3em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--cream);
 }
-.drum__hint { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.drum__hint { margin: 0; font-size: 0.9em; font-weight: 600; color: #f4ecdc; }   /* 鼓皮上 ≈ 5:1 */
 
-.drum--tom1 { left: 18cqw; top: 6cqw; width: 37cqw; z-index: 3; }
-.drum--tom2 { left: 57cqw; top: 9cqw; width: 26cqw; z-index: 3; }
+.drum--tom1 { left: calc(310 * var(--u)); top: calc(-20 * var(--u)); width: calc(380 * var(--u)); z-index: 3; }
+.drum--tom2 { left: calc(735 * var(--u)); top: calc(30 * var(--u)); width: calc(290 * var(--u)); z-index: 3; }
 .drum--kick {
-  left: 31cqw;
-  top: 29cqw;
-  width: 38cqw;
+  left: calc(488 * var(--u));
+  top: calc(330 * var(--u));
+  width: calc(400 * var(--u));
   z-index: 2;
-  align-items: end;
-  padding-bottom: 9cqw;
-  /* 大鼓前鼓皮：多一圈印上去的金色細環 */
-  background:
-    radial-gradient(circle, transparent 0 61%, rgb(216 178 92 / 28%) 61.4% 62.2%, transparent 62.6%),
-    radial-gradient(circle at 50% 42%, #40322a 0%, #33271f 60%, #2a201a 100%);
+  align-items: start;
+  padding-top: calc(78 * var(--u));
+  background: radial-gradient(circle at 50% 40%, #6e6253 0%, #5e5245 50%, #4f4438 100%);
 }
-.search__field .search__input { width: 100%; }
-.search__controls { gap: 10px; }
-.search__row { display: flex; gap: 8px; width: 100%; }
-.search__row select { flex: 0 0 84px; min-width: 0; }
-.search__row .btn { flex: 1 1 auto; white-space: nowrap; letter-spacing: 0.1em; }
-.search__controls #explore-button { width: 100%; }
+.drum--kick .drum__content { width: 60%; gap: 0.35em; }
+.kick__arc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #e8c46e; }
 
-/* 銅鈸：低飽和古銅色，車紋與中央的碗；在鼓的後面 */
+/* 後方的深紅木色大鼓（俯視）與中鼓支架 */
+.kit__shell {
+  left: calc(518 * var(--u));
+  top: calc(-60 * var(--u));
+  width: calc(340 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 0;
+  background: radial-gradient(circle, #2c120c 0 50%, #5a2519 51% 66%, #6e2f20 67% 78%, #4a1e14 79%);
+  box-shadow: 0 0 0 calc(10 * var(--u)) #a9a297, 0 0 0 calc(12 * var(--u)) #5e5950, 0 calc(26 * var(--u)) calc(44 * var(--u)) rgb(0 0 0 / 55%);
+}
+.kit__mount {
+  left: calc(660 * var(--u));
+  top: calc(70 * var(--u));
+  width: calc(56 * var(--u));
+  height: calc(150 * var(--u));
+  z-index: 2;
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(90deg, #5e5950, #d7d1c6 30%, #8f887d 55%, #cfc8bc 75%, #5e5950);
+  box-shadow: 0 calc(8 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 50%);
+}
+
+/* 銅鈸：古銅色、車紋、中央的碗；放在鼓的後面 */
 .cymbal {
   aspect-ratio: 1;
   border-radius: 50%;
-  z-index: 2;
+  z-index: 1;
   background:
-    radial-gradient(circle, #2b241b 0 2.6%, #6e5838 3% 4%, transparent 4.4%),
-    radial-gradient(circle, #a58a5e 0 12%, #8f7650 12.6% 15%, transparent 15.5%),
-    repeating-radial-gradient(circle, rgb(0 0 0 / 7%) 0 1px, transparent 1px 5px),
-    radial-gradient(circle, #9c8259 0%, #8a7049 55%, #6d5736 100%);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 30%), 0 20px 36px rgb(0 0 0 / 45%);
+    radial-gradient(circle, #1d160e 0 2.4%, #5c4a2f 2.8% 3.6%, transparent 4%),
+    radial-gradient(circle, #a88a58 0 11%, #7d653f 11.5% 13.5%, transparent 14%),
+    repeating-radial-gradient(circle, rgb(0 0 0 / 10%) 0 1px, rgb(255 230 180 / 5%) 1px 2px, transparent 2px 5px),
+    conic-gradient(from 200deg, #8a6e43, #a6895a, #7a6039, #9a7d4f, #6f5634, #8a6e43);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%), 0 calc(24 * var(--u)) calc(40 * var(--u)) rgb(0 0 0 / 50%);
 }
 .cymbal::after {                      /* 銅鈸架 */
   content: "";
   position: absolute;
   left: 50%;
   top: 100%;
-  width: 5px;
-  height: 13cqw;
+  width: calc(6 * var(--u));
+  height: calc(220 * var(--u));
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #3b342b, #7a7064, #3b342b);
-  border-radius: 2px;
+  background: linear-gradient(90deg, #3b342b, #8a8174, #3b342b);
 }
-.cymbal--crash { left: -5cqw; top: 0; width: 27cqw; }
-.cymbal--ride { left: 78cqw; top: 2cqw; width: 27cqw; }
+.cymbal--crash { left: calc(5 * var(--u)); top: calc(-150 * var(--u)); width: calc(360 * var(--u)); }
+.cymbal--ride { left: calc(1010 * var(--u)); top: calc(-110 * var(--u)); width: calc(360 * var(--u)); }
 .cymbal--hihat {
-  left: -5cqw;
-  top: 36cqw;
-  width: 21cqw;
-  z-index: 1;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 30%), 0 9px 0 -1px #5c4a2e, 0 22px 34px rgb(0 0 0 / 45%);
+  left: calc(-10 * var(--u));
+  top: calc(200 * var(--u));
+  width: calc(280 * var(--u));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%), 0 calc(10 * var(--u)) 0 -1px #5c4a2e, 0 calc(24 * var(--u)) calc(40 * var(--u)) rgb(0 0 0 / 50%);
 }
-.cymbal--splash { left: 85cqw; top: 39cqw; width: 18cqw; z-index: 1; }
+.cymbal--splash { left: calc(1150 * var(--u)); top: calc(250 * var(--u)); width: calc(280 * var(--u)); }
 
-/* 銅鈸上的範例查詢：避開中央的碗，放在靠外側的一圈 */
-.cymbal__label {
+/* 銅鈸上的範例查詢：金色彎曲字，整段字就是按鈕 */
+.cymbal__chip {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 18% 10% 13%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e8c46e;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s;
 }
-.cymbal__title { margin-bottom: auto; }   /* 「試試看」在碗的上方，範例在碗的下方 */
-.cymbal--crash .cymbal__label { padding-left: 18%; padding-right: 20%; }
-.cymbal--ride .cymbal__label { padding-left: 22%; padding-right: 18%; }
-.cymbal__title {
-  font-family: var(--display);
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  color: #1f1c18;                     /* #9c8259 底 ≈ 5.6:1 */
+.cymbal__chip svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cymbal__chip--full { inset: 0; border-radius: 50%; }
+.cymbal__chip--top { left: 0; right: 0; top: 0; height: 50%; border-radius: 999px 999px 0 0; }
+.cymbal__chip--bottom { left: 0; right: 0; bottom: 0; height: 50%; border-radius: 0 0 999px 999px; }
+.cymbal__chip:hover,
+.cymbal__chip:focus-visible { color: #fff1cf; }
+.cymbal__chip:focus-visible { outline: 3px solid var(--gold); outline-offset: -8px; }
+.arc {
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 2px;
 }
+.arc--small { font-size: 22px; letter-spacing: 4px; }
+.cymbal__chip--bottom .arc { font-size: 24px; letter-spacing: 1px; }
+.arc--kick { font-family: var(--display); font-size: 24px; letter-spacing: 7px; }
 
 input[type="search"], input[type="text"], select {
   width: 100%;
@@ -520,11 +553,11 @@ input::placeholder { color: #6b6150; }
     letter-spacing: 0.1em;
     color: var(--ink-muted);
   }
-  .kit select option:hover { background: rgb(135 74 62 / 10%); }
-  .kit select option:focus-visible { outline: 2px solid #874a3e; outline-offset: -2px; }
+  .kit select option:hover { background: rgb(125 95 69 / 12%); }
+  .kit select option:focus-visible { outline: 2px solid #7d5f45; outline-offset: -2px; }
   .kit select option:checked {
     color: #f3eadb;
-    background-color: #874a3e;
+    background-color: #7d5f45;
     background-image: var(--grain);
     background-blend-mode: soft-light;
     box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%), inset 0 -1px 0 rgb(255 255 255 / 8%);
@@ -561,26 +594,26 @@ input::placeholder { color: #6b6150; }
  *   - 厚度：底下一道較深的同色邊，像按鍵的側面
  *   - 安裝：外圈一圈比面板略深的凹槽，按鍵像是嵌在面板開孔裡
  *   - 按下：往下沉、側面變薄，表面多一點陰影
- * 主要按鈕：低飽和磚紅（奶油字 / #874a3e ≈ 6:1）
+ * 主要按鈕：深木色（奶油字 #fbf3e4 / #7d5f45 ≈ 5.3:1）
  */
 .btn--primary {
-  color: #f3eadb;
-  background-color: #874a3e;
+  color: #fbf3e4;
+  background-color: #7d5f45;
   background-image: var(--grain), linear-gradient(rgb(255 255 255 / 6%), rgb(0 0 0 / 8%));
   background-blend-mode: soft-light, normal;
-  border-color: #4f2a22;
+  border-color: #4a3725;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 10%),
     inset 0 -2px 3px rgb(0 0 0 / 16%),
-    0 2px 0 #5a3027,
+    0 2px 0 #4a3725,
     0 3px 5px rgb(0 0 0 / 28%);
 }
-.btn--primary:hover:not(:disabled) { background-color: #7f4539; }
+.btn--primary:hover:not(:disabled) { background-color: #6f5440; }
 .btn--primary:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
     inset 0 2px 4px rgb(0 0 0 / 28%),
-    0 0 0 #5a3027,
+    0 0 0 #4a3725,
     0 1px 2px rgb(0 0 0 / 25%);
 }
 .btn--secondary {
@@ -590,27 +623,27 @@ input::placeholder { color: #6b6150; }
 }
 .btn--secondary:hover:not(:disabled) { background: #3a342c; }
 
-/* 「探索」：霧面舊黃銅（墨色字 / #b2a482 ≈ 7:1），同樣有厚度與凹槽 */
+/* 「探索」：淺木色（奶油字 / #806a4c ≈ 4.7:1），同樣有厚度 */
 #explore-button {
-  color: var(--ink);
-  background-color: #b2a482;
+  color: #fbf3e4;
+  background-color: #806a4c;
   background-image: var(--grain), linear-gradient(rgb(255 255 255 / 8%), rgb(0 0 0 / 7%));
   background-blend-mode: soft-light, normal;
-  border-color: #6f634a;
+  border-color: #57472f;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 18%),
     inset 0 -2px 3px rgb(0 0 0 / 12%),
-    0 2px 0 #7f7259,
+    0 2px 0 #4f4029,
     0 3px 5px rgb(0 0 0 / 24%);
 }
-#explore-button:hover { background-color: #aa9c7a; }
+#explore-button:hover { background-color: #765f42; }
 #explore-button:active,
 #explore-button[aria-expanded="true"] {
   transform: translateY(2px);
-  background-color: #a29473;
+  background-color: #6d5a3f;
   box-shadow:
     inset 0 2px 4px rgb(0 0 0 / 24%),
-    0 0 0 #7f7259,
+    0 0 0 #4f4029,
     0 1px 2px rgb(0 0 0 / 22%);
 }
 
@@ -635,7 +668,7 @@ input::placeholder { color: #6b6150; }
 /* 延伸搜尋：大鼓前鼓皮上 */
 .search__mode { justify-items: center; gap: 6px; }
 .search__mode-row { display: inline-flex; align-items: center; gap: 8px; }
-.search__mode input { width: 18px; height: 18px; margin: 0; accent-color: #874a3e; cursor: pointer; }
+.search__mode input { width: 18px; height: 18px; margin: 0; accent-color: #7d5f45; cursor: pointer; }
 .kit .search__mode label { cursor: pointer; }
 .search__mode-hint { color: var(--muted); font-size: 0.78rem; line-height: 1.5; text-align: center; }
 
@@ -1005,36 +1038,79 @@ input::placeholder { color: #6b6150; }
   pointer-events: none;
 }
 
-/* ---------- 歡迎區：三顆落地鼓 ---------- */
+/* ---------- 鼓面上的控制項：膠囊形輸入框、下拉選單與按鍵 ---------- */
+.kit .search__input { width: 100%; }
+.kit .search__input::before { left: 1.1em; width: 1.15em; height: 1.15em; }
+.kit input[type="search"],
+.kit select {
+  min-height: 2.9em;
+  font-size: 1.05em;
+  border-radius: 999px;
+  border: 1px solid #b9ab8e;
+  border-top-color: #8f826a;
+  background-color: #f3ead8;
+  background-image: linear-gradient(#e6dcc6, #f3ead8 30%, #f8f1e3);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 22%), 0 1px 0 rgb(255 255 255 / 10%);
+}
+.kit input[type="search"] { padding: 0.4em 1.2em 0.4em 2.7em; }
+.kit select {
+  padding: 0.3em 2.4em 0.3em 1.1em;
+  font-family: var(--display);
+  font-weight: 700;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1c18' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(#e6dcc6, #f3ead8 30%, #f8f1e3);
+  background-position: right 0.9em center, 0 0;
+  background-size: 0.9em, 100% 100%;
+}
+.search__controls { gap: 0.8em; }
+.search__row { display: flex; gap: 0.6em; width: 100%; align-items: center; }
+.search__row select { flex: 0 0 5.4em; min-width: 0; }
+.kit .btn {
+  min-height: 2.75em;
+  padding: 0.35em 1.3em;
+  font-size: 1.1em;
+  letter-spacing: 0.14em;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.search__row .btn { flex: 1 1 auto; }
+.kit #explore-button { width: 70%; }
+.search__mode { justify-items: center; }
+.search__mode-row { display: inline-flex; align-items: center; gap: 0.5em; }
+.search__mode-row label { font-size: 1.2em; }
+.search__mode input { width: 1.2em; height: 1.2em; margin: 0; accent-color: #7d5f45; cursor: pointer; }
+.kit .search__mode label { cursor: pointer; }
+.search__mode-hint { color: #f4ecdc; font-size: 0.78em; line-height: 1.5; text-align: center; }
+
+/* ---------- 歡迎區：三顆落地鼓，疊在大鼓前面 ---------- */
 .welcome {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px;
-  margin: 16px 0 56px;
-}
-#status:not(:empty) ~ .welcome { display: none; }
-.drum--floor {
   position: relative;
-  width: 100%;
-  max-width: 270px;
-  justify-self: center;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  width: calc(1376 * var(--u));
+  margin: calc(-150 * var(--u)) auto calc(40 * var(--u));
+  font-size: max(12px, calc(16 * var(--u)));
 }
-.drum--floor .drum__content { gap: 6px; width: 76%; }
+body:has(#status:not(:empty)) .welcome { display: none; }   /* 開始搜尋後隱藏 */
+.drum--floor { position: relative; width: calc(290 * var(--u)); flex: 0 0 auto; }
+.drum--floor .drum__content { gap: 0.4em; width: 74%; }
 .floor__title {
   display: grid;
   margin: 0;
-  font-family: var(--display);
-  font-size: 0.95rem;
+  font-size: 1.15em;
   line-height: 1.2;
   letter-spacing: 0.06em;
   color: var(--cream);
 }
-.floor__en { font-size: 1.15rem; letter-spacing: 0.14em; color: var(--gold); }
-.drum--floor p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.floor__en { font-family: var(--display); font-size: 1.5em; letter-spacing: 0.08em; color: #f1e3c4; }
+.drum--floor p { margin: 0; font-size: 0.85em; color: #f4ecdc; }
 
 .welcome__guitar {
-  width: 82px;
-  height: 107px;
+  width: 5.2em;
+  height: 6.8em;
   touch-action: pan-y;       /* 琴弦可撥（js/guitar.js）：橫向滑過時不捲動頁面 */
   cursor: pointer;
 }
@@ -1047,9 +1123,9 @@ input::placeholder { color: #6b6150; }
   margin: 2px 0 0;
   padding: 0;
   counter-reset: step;
-  font-size: 0.76rem;
+  font-size: 0.8em;
   line-height: 1.35;
-  color: var(--muted);
+  color: #f4ecdc;
   text-align: left;
 }
 .steps li { position: relative; display: grid; padding-left: 24px; counter-increment: step; }
@@ -1060,18 +1136,18 @@ input::placeholder { color: #6b6150; }
   top: 1px;
   display: grid;
   place-items: center;
-  width: 17px;
-  height: 17px;
+  width: 1.35em;
+  height: 1.35em;
   border-radius: 50%;
-  font-size: 0.7rem;
+  font-size: 0.85em;
   font-weight: 800;
-  color: #f3eadb;
-  background: #874a3e;
+  color: #fbf3e4;
+  background: #7d5f45;
 }
-.steps strong { color: var(--cream); font-size: 0.8rem; }
+.steps strong { color: var(--cream); font-size: 1.05em; }
 
 /* 「不知道搜什麼」：錄音帶 */
-.mixtape { width: 100%; max-width: 130px; }
+.mixtape { width: 8em; }
 .mixtape__reel { transform-box: fill-box; transform-origin: center; animation: spin 3s linear infinite; }
 
 /* ---------- 動畫偏好 ---------- */
@@ -1083,26 +1159,27 @@ input::placeholder { color: #6b6150; }
 }
 
 /* ---------- 平板與手機：鼓改成由上往下排 ---------- */
-@media (max-width: 959px) {
+@media (max-width: 899px) {
+  .kit, .welcome { --u: 0.8px; font-size: 16px; }
   .kit {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 48px;
+    gap: 46px;
     width: 100%;
-    aspect-ratio: auto;
-    container-type: normal;
+    height: auto;
+    margin: 20px 0 0;
     padding: 14px 16px 30px;
   }
   .kit > * { position: relative; left: auto; top: auto; }
   .drum--tom1 { order: 1; width: min(100% - 24px, 360px); }
-  .drum--tom2 { order: 2; width: min(100% - 24px, 290px); }
-  .drum--kick { order: 3; width: min(100% - 24px, 320px); align-items: center; padding-bottom: 0; }
-  .cymbal--crash, .cymbal--ride { order: 4; width: min(100% - 24px, 280px); }
-  .cymbal--ride { order: 5; margin-top: -24px; }
-  .cymbal::after, .cymbal--hihat, .cymbal--splash { display: none; }
-  .cymbal--crash .cymbal__label, .cymbal--ride .cymbal__label { padding: 18% 12% 13%; }
-  .welcome { grid-template-columns: 1fr; gap: 52px; }
+  .drum--tom2 { order: 2; width: min(100% - 24px, 300px); }
+  .drum--kick { order: 3; width: min(100% - 24px, 340px); padding-top: 70px; }
+  .cymbal--crash, .cymbal--ride { order: 4; width: min(100% - 24px, 300px); }
+  .cymbal--ride { order: 5; margin-top: -20px; }
+  .cymbal::after, .cymbal--hihat, .cymbal--splash, .kit__shell, .kit__mount { display: none; }
+  .welcome { flex-direction: column; align-items: center; gap: 50px; width: 100%; margin: 10px 0 40px; }
+  .drum--floor { width: min(100% - 40px, 300px); }
 }
 
 @media (max-width: 640px) {
