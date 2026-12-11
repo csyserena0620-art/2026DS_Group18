@@ -33,7 +33,8 @@
 
   <div class="hero">
     <div class="container hero__text">
-      <h1 lang="en">Every band has a story.</h1>
+      <p class="hero__kicker" lang="en">No.18 — The Band Finder</p>
+      <h1 lang="en">Every band has a <em>story.</em></h1>
       <p class="hero__sub">找演出、認識代表作、了解曲風：輸入樂團名稱與想找的資訊。</p>
     </div>
   </div>
@@ -46,6 +47,31 @@
     -->
     <form id="search-form" class="kit" role="search" novalidate>
       <!-- 裝飾：後方的深紅木色大鼓、中鼓支架、兩片小銅鈸 -->
+      <!-- 背景的兩張唱片：只是裝飾，標籤上寫著樂團、曲名與試聽資訊 -->
+      <div class="vinyl vinyl--a" aria-hidden="true">
+        <svg viewBox="0 0 200 200" focusable="false">
+          <circle cx="100" cy="100" r="34" class="vinyl__label"/>
+          <path id="va-t" d="M74 100 A26 26 0 0 1 126 100" fill="none"/>
+          <path id="va-b" d="M71 100 A29 29 0 0 0 129 100" fill="none"/>
+          <text class="vinyl__text"><textPath href="#va-t" startOffset="50%" text-anchor="middle">SUNSET ROLLERCOASTER</textPath></text>
+          <text class="vinyl__text vinyl__text--small"><textPath href="#va-b" startOffset="50%" text-anchor="middle">My Jinji · 試聽 03:42</textPath></text>
+          <text x="100" y="93" class="vinyl__side" text-anchor="middle">SIDE A</text>
+          <text x="100" y="114" class="vinyl__band" text-anchor="middle">落日飛車</text>
+          <circle cx="100" cy="100" r="2.6" fill="#111"/>
+        </svg>
+      </div>
+      <div class="vinyl vinyl--b" aria-hidden="true">
+        <svg viewBox="0 0 200 200" focusable="false">
+          <circle cx="100" cy="100" r="34" class="vinyl__label"/>
+          <path id="vb-t" d="M74 100 A26 26 0 0 1 126 100" fill="none"/>
+          <path id="vb-b" d="M71 100 A29 29 0 0 0 129 100" fill="none"/>
+          <text class="vinyl__text"><textPath href="#vb-t" startOffset="50%" text-anchor="middle">ACCUSEFIVE</textPath></text>
+          <text class="vinyl__text vinyl__text--small"><textPath href="#vb-b" startOffset="50%" text-anchor="middle">愛人錯過 · 試聽 B-2</textPath></text>
+          <text x="100" y="93" class="vinyl__side" text-anchor="middle">33⅓</text>
+          <text x="100" y="114" class="vinyl__band" text-anchor="middle">告五人</text>
+          <circle cx="100" cy="100" r="2.6" fill="#111"/>
+        </svg>
+      </div>
       <div class="kit__shell" aria-hidden="true"></div>
       <div class="kit__mount" aria-hidden="true"></div>
       <div class="cymbal cymbal--hihat" aria-hidden="true"></div>
