@@ -426,6 +426,94 @@ input::placeholder { color: #6b6150; }
   background-size: 14px, 34px 100%, 100% 100%;
 }
 
+/*
+ * 顯示筆數的下拉選單：支援 customizable select（appearance: base-select）的瀏覽器
+ * 改成音箱面板風格——奶油色面板、深色外框、每列一顆指示燈，選中的那列燈亮成紅色。
+ * 仍是原生 <select>，鍵盤操作、螢幕閱讀器與 ui.js 讀值都不變；不支援的瀏覽器維持原生選單。
+ */
+@supports (appearance: base-select) {
+  .search select,
+  .search select::picker(select) { appearance: base-select; }
+  .search select { display: flex; align-items: center; }
+  .search select::picker-icon { display: none; }      /* 沿用右側凹槽裡的箭頭 */
+  .search select:open { border-color: #3f382e; }
+
+  .search select::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    min-width: anchor-size(width);
+    color: var(--ink);
+    background: linear-gradient(#f5efe0, #e6dcc4);
+    border: 4px solid #141210;
+    border-radius: 12px;
+    box-shadow:
+      0 0 0 1px rgb(138 106 31 / 70%),
+      inset 0 1px 0 rgb(255 255 255 / 60%),
+      0 14px 30px rgb(0 0 0 / 45%);
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.96);
+    transform-origin: top;
+    transition: opacity 0.16s, transform 0.16s, overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+  }
+  .search select:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style {
+    .search select:open::picker(select) { opacity: 0; transform: translateY(-4px) scaleY(0.96); }
+  }
+
+  .search select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 120px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-family: var(--display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background-color 0.12s;
+  }
+  .search select option + option { margin-top: 2px; }
+  .search select option::checkmark { display: none; }
+  /* 指示燈：沒選時是暗的，選中時亮紅色 */
+  .search select option::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #8a7f6c, #4a443c);
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / 45%), 0 1px 0 rgb(255 255 255 / 60%);
+  }
+  .search select option::after {
+    content: "筆" / "";
+    margin-left: auto;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink-muted);
+  }
+  .search select option:hover { background: rgb(138 75 63 / 12%); }
+  .search select option:focus-visible { outline: 2px solid #8a4b3f; outline-offset: -2px; }
+  .search select option:checked {
+    color: #f6eedc;
+    text-shadow: 0 -1px 0 rgb(0 0 0 / 35%);
+    background: linear-gradient(#97584b, #8a4b3f 55%, #7f4438);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 -1px 0 rgb(0 0 0 / 20%);
+  }
+  .search select option:checked::before {
+    background: radial-gradient(circle at 35% 35%, #ffd2c4, #e0574a 55%, #8c2b18);
+    box-shadow: 0 0 6px 1px rgb(224 87 74 / 75%);
+  }
+  .search select option:checked::after { color: #f6eedc; }
+  .search select option:checked:focus-visible { outline-color: #f6eedc; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search select::picker(select) { transition: none; }
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
