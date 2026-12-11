@@ -354,8 +354,8 @@ input[type="search"], input[type="text"], select {
 }
 input[type="search"]:hover, input[type="text"]:hover, select:hover { border-color: var(--ink); }
 input[type="search"]:focus, input[type="text"]:focus, select:focus {
-  border-color: var(--red);
-  box-shadow: inset 0 2px 4px rgb(0 0 0 / 10%), 0 0 0 3px rgb(163 52 31 / 30%);
+  border-color: #6e3a2e;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 10%), 0 0 0 3px rgb(138 75 63 / 35%);
   outline: none;
 }
 input::placeholder { color: #6b6150; }
@@ -375,16 +375,46 @@ input::placeholder { color: #6b6150; }
 .search__input input[type="search"] { padding-left: 42px; }
 .search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
+/* 搜尋框與筆數框：做成嵌在音箱面板裡的凹槽——上緣陰影深、下緣有一道反光，像真的壓進面板 */
+.search__amp input[type="search"],
+.search__amp select {
+  min-height: 50px;
+  border: 1px solid #6b6150;          /* #f7f1e3 底 ≈ 5:1 */
+  border-top-color: #3f382e;
+  border-bottom-color: #9c9078;
+  border-radius: 8px;
+  background-color: #f7f1e3;
+  background-image: linear-gradient(#e3d8bf, #f3ecdb 28%, #faf6ec);
+  box-shadow:
+    inset 0 3px 5px rgb(0 0 0 / 22%),
+    inset 0 1px 1px rgb(0 0 0 / 35%),
+    0 1px 0 rgb(255 255 255 / 80%);
+}
+.search__amp input[type="search"]:hover,
+.search__amp select:hover { border-color: #3f382e; }
+.search__amp input[type="search"]:focus,
+.search__amp select:focus {
+  border-color: #6e3a2e;
+  box-shadow:
+    inset 0 3px 5px rgb(0 0 0 / 22%),
+    inset 0 1px 1px rgb(0 0 0 / 35%),
+    0 0 0 3px rgb(138 75 63 / 35%);
+}
+
+/* 筆數框：右側多一塊像旋鈕座的分隔區，箭頭放在裡面 */
 .search select {
   -webkit-appearance: none;
   appearance: none;
-  min-width: 92px;
-  padding-right: 36px;
+  min-width: 96px;
+  padding-right: 46px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1c18' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1c18' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(#d6cbb2, #ece4d1),
+    linear-gradient(#e3d8bf, #f3ecdb 28%, #faf6ec);
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 16px;
+  background-position: right 11px center, right 0 top 0, 0 0;
+  background-size: 14px, 34px 100%, 100% 100%;
 }
 
 .btn {
@@ -397,23 +427,25 @@ input::placeholder { color: #6b6150; }
   font: inherit;
   font-family: var(--display);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  border-radius: 999px;
-  border: 2px solid transparent;
+  letter-spacing: 0.1em;
+  border-radius: 8px;
+  border: 1px solid transparent;
   cursor: pointer;
   transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
 }
 .btn:disabled { cursor: not-allowed; opacity: 0.6; box-shadow: none; }
-/* 紅色踏板按鈕：按下去會往下沉 */
+/* 主要按鈕：低飽和的磚紅色，像老音箱上的按鍵，按下去會往下沉（奶油字 / #8a4b3f ≈ 5.8:1） */
 .btn--primary {
-  background: linear-gradient(#b83c26, var(--red));
-  border-color: #6e2112;
-  color: #fff;
-  box-shadow: 0 4px 0 #5a1b0e, 0 8px 22px rgb(163 52 31 / 35%);
+  background: linear-gradient(#97584b, #8a4b3f 55%, #7c4236);
+  border-color: #4f2a22;
+  color: #f6eedc;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 0 #4f2a22, 0 6px 14px rgb(0 0 0 / 28%);
 }
-.btn--primary:hover:not(:disabled) { background: var(--red-hover); }
-.btn--primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #5a1b0e; }
-.btn--primary::after { content: "⚡" / ""; font-size: 0.9em; }   /* 裝飾，不納入按鈕名稱 */
+.btn--primary:hover:not(:disabled) { background: linear-gradient(#8e5145, #7c4236); }
+.btn--primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%), 0 1px 0 #4f2a22;
+}
 .btn--secondary {
   background: var(--panel-2);
   border-color: var(--gold);
@@ -421,23 +453,20 @@ input::placeholder { color: #6b6150; }
 }
 .btn--secondary:hover:not(:disabled) { background: #3a342c; }
 
-/* 「探索」做成一枚吉他撥片 */
+/* 「探索」：和搜尋同形狀的按鍵，換成低飽和的黃銅色（墨色字 / #b8a885 ≈ 7.3:1） */
 #explore-button {
-  width: 58px;
-  min-height: 0;
-  height: 62px;
-  padding: 0 0 8px;
-  border: 2px solid #6e5420;
-  border-radius: 48% 48% 50% 50% / 38% 38% 62% 62%;
-  background: radial-gradient(circle at 35% 25%, #f0d58e, var(--gold) 55%, #b48d3a);
+  background: linear-gradient(#c4b594, #b8a885 55%, #a89a7a);
+  border-color: #6f634a;
   color: var(--ink);
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
-  transform: rotate(-6deg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 3px 0 #6f634a, 0 6px 14px rgb(0 0 0 / 22%);
 }
-#explore-button:hover { transform: rotate(4deg); }
-#explore-button[aria-expanded="true"] { background: var(--red); border-color: #6e2112; color: #fff; transform: rotate(0); }
+#explore-button:hover { background: linear-gradient(#bcac8a, #a89a7a); }
+#explore-button:active,
+#explore-button[aria-expanded="true"] {
+  transform: translateY(2px);
+  background: linear-gradient(#a89a7a, #9d8f70);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%), 0 1px 0 #6f634a;
+}
 
 /* 範例查詢：像效果器面板上的標籤 */
 .search__examples {
@@ -469,8 +498,9 @@ input::placeholder { color: #6b6150; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px 8px;
+  padding: 0 6px;
   font-size: 0.85rem;
 }
 .search__mode input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); cursor: pointer; }
@@ -481,7 +511,7 @@ input::placeholder { color: #6b6150; }
   color: var(--cream);
   cursor: pointer;
 }
-.search__mode-hint { color: var(--muted); font-size: 0.8rem; max-width: 46em; text-align: center; }
+.search__mode-hint { flex: 1 1 260px; color: var(--muted); font-size: 0.8rem; text-align: left; }
 
 .notice {
   display: flex;
@@ -1006,7 +1036,6 @@ input::placeholder { color: #6b6150; }
   .spinner { animation-duration: 2.4s; }
   .card, .card:hover { transition: none; transform: none; }
   .card__details, .breakdown, .card__toggle-icon { transition: none; }
-  #explore-button, #explore-button:hover { transform: none; }
 }
 
 /* ---------- 平板與手機 ---------- */
