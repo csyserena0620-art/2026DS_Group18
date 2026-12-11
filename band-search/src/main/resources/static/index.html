@@ -21,12 +21,6 @@
         </p>
       </div>
       <span class="onair" aria-hidden="true"><i></i>ON AIR</span>
-      <!-- 裝飾用圖示（不是按鈕） -->
-      <span class="masthead__icons" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8 8.5a5 5 0 0 0 0 7M16 8.5a5 5 0 0 1 0 7M5.2 5.8a9 9 0 0 0 0 12.4M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" fill="currentColor"/><g fill="#1f1a15"><circle cx="8" cy="11" r="1.3"/><circle cx="12" cy="11" r="1.3"/><circle cx="16" cy="11" r="1.3"/></g></svg>
-        <svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8Z" fill="currentColor"/><circle cx="12" cy="12" r="3.4" fill="#1f1a15"/></svg>
-      </span>
       <span id="mock-badge" class="badge badge--mock" hidden>MOCK</span>
     </div>
   </header>
@@ -45,12 +39,6 @@
       範例按鈕必須在 form 裡（ui.js 從 form 找 [data-example]）。
     -->
     <form id="search-form" class="kit" role="search" novalidate>
-      <!-- 裝飾：後方的深紅木色大鼓、中鼓支架、兩片小銅鈸 -->
-      <div class="kit__shell" aria-hidden="true"></div>
-      <div class="kit__mount" aria-hidden="true"></div>
-      <div class="cymbal cymbal--hihat" aria-hidden="true"></div>
-      <div class="cymbal cymbal--splash" aria-hidden="true"></div>
-
       <!-- 左側銅鈸：範例查詢，金色字沿著右下緣彎曲（只有字本身可以點） -->
       <div class="cymbal cymbal--crash">
         <button type="button" class="cymbal__chip" data-example="落日飛車 演唱會"
@@ -58,8 +46,8 @@
           <svg viewBox="0 0 360 360" aria-hidden="true" focusable="false">
             <path id="arc-crash-in" d="M118.9 252.8 A95 95 0 0 0 262.3 132.5" fill="none"/>
             <path id="arc-crash-out" d="M93.2 283.4 A135 135 0 0 0 296.9 112.5" fill="none"/>
-            <text class="arc arc--small" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-crash-in" startOffset="50%" text-anchor="middle">試試看</textPath></text>
-            <text class="arc" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-crash-out" startOffset="50%" text-anchor="middle">落日飛車 演唱會</textPath></text>
+            <text class="arc arc--small" fill="currentColor"><textPath href="#arc-crash-in" startOffset="50%" text-anchor="middle">試試看</textPath></text>
+            <text class="arc" fill="currentColor"><textPath href="#arc-crash-out" startOffset="50%" text-anchor="middle">落日飛車 演唱會</textPath></text>
           </svg>
         </button>
       </div>
@@ -71,14 +59,14 @@
           <svg viewBox="0 0 360 360" aria-hidden="true" focusable="false">
             <path id="arc-ride" d="M45.9 117.5 A148 148 0 1 0 314.1 117.5" fill="none"/>
             <path id="arc-ride-in" d="M82.2 159.2 A100 100 0 0 0 162.6 278.5" fill="none"/>
-            <text class="arc arc--small" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-ride-in" startOffset="6">試試看</textPath></text>
-            <text class="arc arc--ride" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-ride" startOffset="8">「告五人成名曲」</textPath></text>
+            <text class="arc arc--small" fill="currentColor"><textPath href="#arc-ride-in" startOffset="6">試試看</textPath></text>
+            <text class="arc arc--ride" fill="currentColor"><textPath href="#arc-ride" startOffset="8">「告五人成名曲」</textPath></text>
           </svg>
         </button>
         <button type="button" class="cymbal__chip" data-example='"Sunset Rollercoaster" 曲風'
                 aria-label='試試看："Sunset Rollercoaster" 曲風'>
           <svg viewBox="0 0 360 360" aria-hidden="true" focusable="false">
-            <text class="arc arc--ride" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-ride" startOffset="222">"Sunset Rollercoaster" 曲風</textPath></text>
+            <text class="arc arc--ride" fill="currentColor"><textPath href="#arc-ride" startOffset="222">"Sunset Rollercoaster" 曲風</textPath></text>
           </svg>
         </button>
       </div>
@@ -124,7 +112,7 @@
               <rect x="-11" y="-11" width="22" height="22" rx="4"/>
               <path class="kick__tick" d="M-6 0.5 -1.5 5 6.5 -5" fill="none"/>
             </g>
-            <text class="arc arc--kick" fill="currentColor" stroke="#22180d" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><textPath href="#arc-kick" startOffset="56%" text-anchor="middle">延伸搜尋 除了指定的 15 個網站…</textPath></text>
+            <text class="arc arc--kick" fill="currentColor"><textPath href="#arc-kick" startOffset="56%" text-anchor="middle">延伸搜尋 除了指定的 15 個網站…</textPath></text>
           </svg>
           <span class="visually-hidden">延伸搜尋</span>
         </label>
@@ -159,7 +147,7 @@
         <div class="drum__content">
           <h2 class="floor__title"><span class="floor__en" aria-hidden="true">MIXTAPE</span>不知道搜尋什麼？</h2>
           <div class="floor__icons" aria-hidden="true">
-            <svg viewBox="0 0 64 64"><path d="M14 18 46 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="4" y="18" width="56" height="38" rx="5" fill="currentColor"/><circle cx="22" cy="37" r="10" fill="#5d5144"/><circle cx="22" cy="37" r="4" fill="currentColor"/><rect x="38" y="27" width="16" height="6" rx="2" fill="#5d5144"/><g fill="#5d5144"><circle cx="41" cy="45" r="3"/><circle cx="51" cy="45" r="3"/></g></svg>
+            <svg viewBox="0 0 64 64"><path d="M14 18 46 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="4" y="18" width="56" height="38" rx="5" fill="currentColor"/><circle cx="22" cy="37" r="10" fill="#3b3b3b"/><circle cx="22" cy="37" r="4" fill="currentColor"/><rect x="38" y="27" width="16" height="6" rx="2" fill="#3b3b3b"/><g fill="#3b3b3b"><circle cx="41" cy="45" r="3"/><circle cx="51" cy="45" r="3"/></g></svg>
             <svg viewBox="0 0 48 20"><path d="M2 10h42M34 2l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="56" height="44" rx="3"/><path d="m8 50 14-16 10 10 6-6 12 12"/><path d="M44 36V16l12-3v18"/><circle cx="40" cy="37" r="4" fill="currentColor"/><circle cx="52" cy="32" r="4" fill="currentColor"/></svg>
           </div>
