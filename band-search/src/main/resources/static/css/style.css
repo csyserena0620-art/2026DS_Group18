@@ -430,7 +430,7 @@ input::placeholder { color: #6b6150; }
 
 /*
  * 顯示筆數的下拉選單：支援 customizable select（appearance: base-select）的瀏覽器
- * 改成音箱面板風格——奶油色面板、深色外框、每列一顆指示燈，選中的那列燈亮成紅色。
+ * 改成音箱面板風格——霧面奶油色面板、深色外框、列與列之間是刻線，選中的那列像被按下去。
  * 仍是原生 <select>，鍵盤操作、螢幕閱讀器與 ui.js 讀值都不變；不支援的瀏覽器維持原生選單。
  */
 @supports (appearance: base-select) {
@@ -446,10 +446,10 @@ input::placeholder { color: #6b6150; }
     min-width: anchor-size(width);
     color: var(--ink);
     background-color: #ece3cf;
-    background-image: var(--grain);
-    background-blend-mode: soft-light;
     border: 3px solid #1c1a17;
     border-radius: 8px;
+    background-image: var(--grain), linear-gradient(rgb(255 255 255 / 25%), rgb(0 0 0 / 4%));
+    background-blend-mode: soft-light, normal;
     box-shadow: 0 0 0 1px rgb(138 106 31 / 50%), 0 12px 28px rgb(0 0 0 / 40%);
     opacity: 0;
     transform: translateY(-4px) scaleY(0.96);
@@ -475,21 +475,16 @@ input::placeholder { color: #6b6150; }
     cursor: pointer;
     transition: background-color 0.12s;
   }
-  .search select option + option { margin-top: 2px; }
-  .search select option::checkmark { display: none; }
-  /* 指示燈：沒選時是暗的，選中時亮紅色 */
-  .search select option::before {
-    content: "";
-    flex: 0 0 auto;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #6b6150;
-    box-shadow: inset 0 1px 1px rgb(0 0 0 / 35%);
+  /* 列與列之間像面板上的刻線：一道暗線＋一道亮線 */
+  .search select option + option {
+    margin-top: 2px;
+    box-shadow: 0 -2px 0 -1px rgb(31 28 24 / 14%), 0 -1px 0 0 rgb(255 255 255 / 45%);
   }
+  .search select option::checkmark { display: none; }
   .search select option::after {
     content: "筆" / "";
     margin-left: auto;
+    padding-left: 18px;
     font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     font-size: 0.75rem;
     font-weight: 600;
@@ -503,11 +498,9 @@ input::placeholder { color: #6b6150; }
     background-color: #874a3e;
     background-image: var(--grain);
     background-blend-mode: soft-light;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%), inset 0 -1px 0 rgb(255 255 255 / 8%);
   }
-  .search select option:checked::before {
-    background: #e8735f;
-    box-shadow: 0 0 5px rgb(232 115 95 / 60%);
-  }
+  .search select option:checked + option { box-shadow: none; }
   .search select option:checked::after { color: #f3eadb; }
   .search select option:checked:focus-visible { outline-color: #f3eadb; }
 }
@@ -534,23 +527,48 @@ input::placeholder { color: #6b6150; }
 .btn:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /*
- * 霧面按鍵：單一底色＋細顆粒（像烤漆或音箱布面），不用亮面漸層與高光，
- * 只留很淡的陰影讓它浮在面板上。主要按鈕：低飽和磚紅（奶油字 / #874a3e ≈ 6:1）
+ * 實體按鍵（霧面）：
+ *   - 表面：單一底色＋細顆粒，只有很淡的上亮下暗（霧面受光），沒有亮面高光
+ *   - 厚度：底下一道較深的同色邊，像按鍵的側面
+ *   - 安裝：外圈一圈比面板略深的凹槽，按鍵像是嵌在面板開孔裡
+ *   - 按下：往下沉、側面變薄，表面多一點陰影
+ * 主要按鈕：低飽和磚紅（奶油字 / #874a3e ≈ 6:1）
  */
 .btn--primary {
   color: #f3eadb;
   background-color: #874a3e;
-  background-image: var(--grain);
-  background-blend-mode: soft-light;
-  border-color: #5e3329;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
+  background-image: var(--grain), linear-gradient(rgb(255 255 255 / 6%), rgb(0 0 0 / 8%));
+  background-blend-mode: soft-light, normal;
+  border-color: #4f2a22;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 -2px 3px rgb(0 0 0 / 16%),
+    0 2px 0 #5a3027,
+    0 3px 5px rgb(0 0 0 / 28%);
 }
-.btn--primary:hover:not(:disabled) { background-color: #7c4337; }
+.btn--primary:hover:not(:disabled) { background-color: #7f4539; }
 .btn--primary:active:not(:disabled) {
-  transform: translateY(1px);
-  background-color: #733d32;
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 30%);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 28%),
+    0 0 0 #5a3027,
+    0 1px 2px rgb(0 0 0 / 25%);
 }
+/* 嵌在奶油色面板上的按鍵：外圈多一圈凹槽 */
+.search__amp .btn--primary,
+.search__amp #explore-button { position: relative; }
+.search__amp .btn--primary::before,
+.search__amp #explore-button::before {
+  content: "";
+  position: absolute;
+  inset: -4px -4px -6px;
+  z-index: -1;
+  border-radius: 7px;
+  background: rgb(60 50 35 / 12%);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 22%), 0 1px 0 rgb(255 255 255 / 55%);
+  pointer-events: none;
+}
+.search__actions { gap: 14px; isolation: isolate; }
 
 .btn--secondary {
   background: var(--panel-2);
@@ -559,21 +577,28 @@ input::placeholder { color: #6b6150; }
 }
 .btn--secondary:hover:not(:disabled) { background: #3a342c; }
 
-/* 「探索」：霧面舊黃銅（墨色字 / #b2a482 ≈ 7:1） */
+/* 「探索」：霧面舊黃銅（墨色字 / #b2a482 ≈ 7:1），同樣有厚度與凹槽 */
 #explore-button {
   color: var(--ink);
   background-color: #b2a482;
-  background-image: var(--grain);
-  background-blend-mode: soft-light;
-  border-color: #7a6d52;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  background-image: var(--grain), linear-gradient(rgb(255 255 255 / 8%), rgb(0 0 0 / 7%));
+  background-blend-mode: soft-light, normal;
+  border-color: #6f634a;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -2px 3px rgb(0 0 0 / 12%),
+    0 2px 0 #7f7259,
+    0 3px 5px rgb(0 0 0 / 24%);
 }
-#explore-button:hover { background-color: #a89a78; }
+#explore-button:hover { background-color: #aa9c7a; }
 #explore-button:active,
 #explore-button[aria-expanded="true"] {
-  transform: translateY(1px);
-  background-color: #9f916f;
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 28%);
+  transform: translateY(2px);
+  background-color: #a29473;
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 24%),
+    0 0 0 #7f7259,
+    0 1px 2px rgb(0 0 0 / 22%);
 }
 
 /* 範例查詢：像效果器面板上的標籤 */
