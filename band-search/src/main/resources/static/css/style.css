@@ -206,7 +206,7 @@ a:hover { color: var(--cream); }
   font-size: max(12px, calc(16 * var(--u)));
 }
 .kit > * { position: absolute; }
-body:has(#status:not(:empty)) .kit { margin-bottom: calc(140 * var(--u)); }   /* 歡迎區隱藏後讓出大鼓下半部 */
+.kit { margin-bottom: calc(150 * var(--u)); }   /* 讓出大鼓下半部 */
 .kit__silhouette { left: 0; top: calc(-100 * var(--u)); width: calc(1376 * var(--u)); height: calc(860 * var(--u)); z-index: 0; pointer-events: none; }
 
 /* 鼓：鼓皮＋灰色鼓框，下方錯開一塊鼓身與底框 */
@@ -281,7 +281,12 @@ body:has(#status:not(:empty)) .kit { margin-bottom: calc(140 * var(--u)); }   /*
   width: calc(420 * var(--u));
   z-index: 2;
   border-width: calc(12.3 * var(--u)) calc(14 * var(--u));
-  box-shadow: none;
+  /* 鼓身和其他鼓一樣露在鼓皮下方 */
+  box-shadow:
+    inset 0 0 0 calc(4 * var(--u)) rgb(0 0 0 / 22%),
+    0 calc(36 * var(--u)) 0 0 #2e2d2b,
+    0 calc(46 * var(--u)) 0 0 #55524d,
+    0 calc(60 * var(--u)) calc(34 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 50%);
 }
 .kit .kick__label { position: absolute; inset: 0; pointer-events: none; color: #ec8e6c; }   /* 鼓皮上 ≈ 4.7:1 */
 .kick__label svg { width: 100%; height: 100%; overflow: visible; }
@@ -1145,3 +1150,11 @@ body:has(#status:not(:empty)) .welcome { display: none; }   /* 開始搜尋後�
   cursor: pointer;
 }
 
+
+/* 大鼓前鼓皮上的團名標誌（裝飾），在鼓皮中央偏下，避開上緣的延伸搜尋字 */
+.kick__logo {
+  width: 56%;
+  height: auto;
+  margin-top: 12%;
+  pointer-events: none;
+}

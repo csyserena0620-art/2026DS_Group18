@@ -6,7 +6,6 @@
   <title>樂團資訊搜尋引擎</title>
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/ui.js"></script>
-  <script type="module" src="js/guitar.js"></script>
 </head>
 <body>
   <p class="topbar">★ 15 個指定網站 · 關鍵字加權排序 · 延伸搜尋可再上網找更多 ★</p>
@@ -155,6 +154,19 @@
         真正的 checkbox 只在視覺上隱藏，勾選狀態畫在弧線起點的小方框。
       -->
       <div class="drum drum--kick">
+        <!-- 裝飾：大鼓前鼓皮上的團名標誌 -->
+        <svg class="kick__logo" viewBox="0 0 240 200" aria-hidden="true" focusable="false">
+          <ellipse cx="120" cy="100" rx="116" ry="96" fill="none" stroke="#c9a45c" stroke-opacity="0.55" stroke-width="2"/>
+          <ellipse cx="120" cy="100" rx="106" ry="87" fill="none" stroke="#c9a45c" stroke-opacity="0.3" stroke-width="1.2" stroke-dasharray="2 5"/>
+          <g transform="translate(120 52)">
+            <path d="M0 26C-10 17-16 9-16 0c0-9 7-15 16-15s16 6 16 15C16 9 10 17 0 26Z" fill="#c9a45c"/>
+            <circle cy="-0.5" r="6.5" fill="#3d3a36"/>
+          </g>
+          <text x="120" y="112" text-anchor="middle" font-family="Oswald, 'Bebas Neue', 'Arial Narrow', sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#e6d2a6">BAND SEARCH</text>
+          <line x1="58" y1="124" x2="182" y2="124" stroke="#c9a45c" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="120" y="145" text-anchor="middle" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="13" letter-spacing="3" fill="#cbbd9f">樂團資訊搜尋引擎</text>
+          <text x="120" y="168" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="3" fill="#a8997e">★ EST. 2026 ★</text>
+        </svg>
         <input id="extended" name="extended" type="checkbox" class="visually-hidden" aria-describedby="extended-hint">
         <label for="extended" class="kick__label" title="除了指定的 15 個網站，再用網路搜尋這次的關鍵字，把找到的頁面一起排名（需要網路，結果可能隨時間改變）">
           <svg viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -171,59 +183,6 @@
       </div>
     </form>
 
-    <!-- 首次進站的歡迎區（三顆落地鼓，疊在大鼓前面）；開始搜尋後（#status 有內容）由 CSS 自動隱藏 -->
-    <section class="welcome" aria-label="使用說明">
-      <article class="drum drum--floor">
-        <div class="drum__content">
-          <h2 class="floor__title"><span class="floor__en" aria-hidden="true">TUNE UP</span>試音</h2>
-          <p class="floor__step"><span class="floor__num" aria-hidden="true">1</span><span><strong>樂團名稱＋想找的資訊</strong>例如『落日飛車 演唱會』</span></p>
-          <!-- 可以撥的吉他（js/guitar.js）：劃過琴弦會震動並發出聲音 -->
-          <svg class="welcome__guitar" viewBox="0 0 200 260" aria-hidden="true" focusable="false">
-            <circle cx="100" cy="104" r="52" fill="none" stroke="var(--guitar)" stroke-width="3"/>
-            <circle cx="100" cy="104" r="43" fill="var(--guitar)"/>
-            <path d="M52 208 H148 a6 6 0 0 1 6 6 V222 a6 6 0 0 1 -6 6 H122 q-22 8 -44 0 H52 a6 6 0 0 1 -6 -6 V214 a6 6 0 0 1 6 -6 Z" fill="var(--guitar)"/>
-            <!-- 六條弦（左到右：E2 A2 D3 G3 B3 E4，標準調音） -->
-            <g class="welcome__strings" fill="none" stroke="#fff" stroke-linecap="round">
-              <path d="M85 0 Q85 108 85 216" data-x="85" data-freq="82.41" stroke-width="2.2"/>
-              <path d="M91 0 Q91 108 91 216" data-x="91" data-freq="110.0" stroke-width="2"/>
-              <path d="M97 0 Q97 108 97 216" data-x="97" data-freq="146.83" stroke-width="1.8"/>
-              <path d="M103 0 Q103 108 103 216" data-x="103" data-freq="196.0" stroke-width="1.6"/>
-              <path d="M109 0 Q109 108 109 216" data-x="109" data-freq="246.94" stroke-width="1.4"/>
-              <path d="M115 0 Q115 108 115 216" data-x="115" data-freq="329.63" stroke-width="1.2"/>
-            </g>
-            <path d="M76 214 H124" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-            <g fill="#fff" stroke="var(--guitar)" stroke-width="1">
-              <circle cx="85" cy="222" r="2.6"/><circle cx="91" cy="222" r="2.6"/><circle cx="97" cy="222" r="2.6"/>
-              <circle cx="103" cy="222" r="2.6"/><circle cx="109" cy="222" r="2.6"/><circle cx="115" cy="222" r="2.6"/>
-            </g>
-          </svg>
-        </div>
-      </article>
-
-      <article class="drum drum--floor">
-        <div class="drum__content">
-          <h2 class="floor__title"><span class="floor__en" aria-hidden="true">HOW TO</span>怎麼搜尋</h2>
-          <div class="floor__icons" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="34" r="22"/><circle cx="30" cy="34" r="6"/><path d="M30 18a16 16 0 0 0-16 16M30 50a16 16 0 0 0 16-16"/><path d="M52 6 40 26l-4 4"/></svg>
-            <svg viewBox="0 0 48 20"><path d="M2 10h42M34 2l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="17"/><path d="m39 39 18 18" stroke-width="6"/></svg>
-          </div>
-          <p>用 "..." 包住詞組，勾選延伸搜尋找更多頁面</p>
-        </div>
-      </article>
-
-      <article class="drum drum--floor">
-        <div class="drum__content">
-          <h2 class="floor__title"><span class="floor__en" aria-hidden="true">MIXTAPE</span>不知道搜尋什麼？</h2>
-          <div class="floor__icons" aria-hidden="true">
-            <svg viewBox="0 0 64 64"><path d="M14 18 46 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="4" y="18" width="56" height="38" rx="5" fill="currentColor"/><circle cx="22" cy="37" r="10" fill="#2d2a26"/><circle cx="22" cy="37" r="4" fill="currentColor"/><rect x="38" y="27" width="16" height="6" rx="2" fill="#2d2a26"/><g fill="#2d2a26"><circle cx="41" cy="45" r="3"/><circle cx="51" cy="45" r="3"/></g></svg>
-            <svg viewBox="0 0 48 20"><path d="M2 10h42M34 2l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="56" height="44" rx="3"/><path d="m8 50 14-16 10 10 6-6 12 12"/><path d="M44 36V16l12-3v18"/><circle cx="40" cy="37" r="4" fill="currentColor"/><circle cx="52" cy="32" r="4" fill="currentColor"/></svg>
-          </div>
-          <p>按「探索」回答幾個問題，我們幫你想關鍵字。</p>
-        </div>
-      </article>
-    </section>
 
     <div class="container">
       <p class="notice">演出資訊以主辦單位公告為準。</p>
