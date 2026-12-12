@@ -27,7 +27,7 @@ class SynonymTest {
     void listsLongerVariantsFirstAndLeavesUnknownTermsAlone() {
         assertThat(synonyms.variants("代表作")).containsSubsequence("代表作品", "代表作");
         assertThat(synonyms.variants("演唱會")).containsSubsequence("巡迴演唱會", "演唱會");
-        assertThat(synonyms.variants("落日飛車")).containsExactly("落日飛車");
+        assertThat(synonyms.variants("傷心欲絕")).containsExactly("傷心欲絕");
         assertThat(SynonymTable.none().variants("曲風")).containsExactly("曲風");
     }
 

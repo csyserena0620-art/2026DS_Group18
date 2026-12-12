@@ -99,6 +99,104 @@ class SearchBandCommandRelatedTest {
         assertThat(result.extraSources()).isEmpty();
     }
 
+    /** 種子只是順便提到某個樂團（例如音樂祭演出名單）。 */
+    private void seedMentions(String title, String body) {
+        PageContent seedPage = new PageContent(SEED, title, body, List.of());
+        when(crawlService.getOrCrawl(SEED)).thenReturn(
+                new CrawlResult(SEED, List.of(new CrawledPage(SEED, null, 0, seedPage)), List.of()));
+    }
+
+    @Test
+    void seedsThatOnlyMentionTheBandTriggerAnExternalSearchForTheBandItself() {
+        seedMentions("大港開唱", "演出名單：茄子蛋、告五人、滅火器。演唱會 演唱會 演唱會");
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://w.test/eggplant", "茄子蛋 - 維基百科", "茄子蛋是台灣樂團，曾舉辦演唱會"),
+                page("https://w.test/other", "別的樂團演唱會", "演唱會 演唱會 售票"));
+
+        SearchResult result = search("茄子蛋 演唱會", finder);
+
+        // 只用實體＋演出主題搜尋；沒提到茄子蛋的外部頁面不加入
+        assertThat(finderCalls).containsExactly("LIVE [茄子蛋]");
+        assertThat(result.extraSources()).containsExactly("https://w.test/eggplant");
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/eggplant", SEED);
+    }
+
+    @Test
+    void seedsAboutTheBandDoNotTriggerAnExternalSearch() {
+        seedMentions("落日飛車 - 維基百科", "落日飛車是台灣樂團");
+
+        SearchResult result = search("落日飛車 演唱會", (terms, topic) -> List.of(page("https://w.test/x", "落日飛車", "落日飛車")));
+
+        assertThat(finderCalls).isEmpty();
+        assertThat(result.extraSources()).isEmpty();
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
+    }
+
+    @Test
+    void extendedModeSearchesWithTheIntentTopic() {
+        List<String> calls = new ArrayList<>();
+        RelatedPageFinder finder = (terms, topic) -> {
+            calls.add(topic + " " + terms);
+            return List.of();
+        };
+
+        extendedSearch("告五人 成名曲", finder);
+
+        // 第一次是延伸模式的搜尋；之後是種子完全沒命中時原本的後備流程
+        assertThat(calls).first().isEqualTo("SONG [告五人]");
+    }
+
+    @Test
+    void searchEngineOrderIsUsedWhenRankingExternalPages() {
+        seedMentions("大港開唱", "演出名單：茄子蛋");
+        // 兩頁關鍵字分數相同；搜尋引擎排第 1 的應該排前面
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://w.test/first", "茄子蛋專訪", "茄子蛋 茄子蛋"),
+                page("https://w.test/second", "茄子蛋介紹", "茄子蛋 茄子蛋"));
+
+        SearchResult result = search("茄子蛋", finder);
+
+        assertThat(result.results()).extracting(RankedPage::url)
+                .startsWith("https://w.test/first", "https://w.test/second");
+    }
+
+    @Test
+    void externalPagesWithTheSameTitleAreAddedOnlyOnce() {
+        seedMentions("大港開唱", "演出名單：美秀集團");
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://w.test/band", "美秀集團 - 維基百科", "美秀集團"),
+                page("https://w.test/song-redirect", "美秀集團 - 維基百科", "美秀集團"));
+
+        SearchResult result = search("美秀集團", finder);
+
+        assertThat(result.extraSources()).containsExactly("https://w.test/band");
+    }
+
+    @Test
+    void upcomingShowsComeFirstForLiveQueries() {
+        String seed2 = "https://seed2.test/";
+        PageContent past = new PageContent(SEED, "售票 A", "告五人 演唱會 2025/03/01", List.of());
+        PageContent upcoming = new PageContent(seed2, "售票 B", "告五人 演唱會 2027/01/10", List.of());
+        when(crawlService.getOrCrawl(SEED)).thenReturn(
+                new CrawlResult(SEED, List.of(new CrawledPage(SEED, null, 0, past)), List.of()));
+        when(crawlService.getOrCrawl(seed2)).thenReturn(
+                new CrawlResult(seed2, List.of(new CrawledPage(seed2, null, 0, upcoming)), List.of()));
+
+        SearchResult result = new SearchBandCommand("告五人 演唱會", 10, new QueryParser(WeightTable.defaults()),
+                crawlService, new WebTreeBuilder(), new RankingService(), new Scorer(), List.of(SEED, seed2),
+                RelatedPageFinder.NONE, false, java.time.LocalDate.of(2026, 12, 9)).execute();
+
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly(seed2, SEED);
+    }
+
+    @Test
+    void topicFollowsTheIntent() {
+        assertThat(SearchBandCommand.topicOf(com.group18.band.query.SearchIntent.LIVE)).isEqualTo(Topic.LIVE);
+        assertThat(SearchBandCommand.topicOf(com.group18.band.query.SearchIntent.SONG)).isEqualTo(Topic.SONG);
+        assertThat(SearchBandCommand.topicOf(com.group18.band.query.SearchIntent.STYLE)).isEqualTo(Topic.STYLE);
+        assertThat(SearchBandCommand.topicOf(com.group18.band.query.SearchIntent.GENERAL)).isEqualTo(Topic.MUSIC);
+    }
+
     @Test
     void unmatchedQueryShowsRelatedMusicPagesOnly() {
         RelatedPageFinder finder = (terms, topic) -> List.of(

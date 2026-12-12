@@ -63,6 +63,28 @@ class WikipediaFinderTest {
     }
 
     @Test
+    void parsesTheSpellingSuggestion() {
+        assertThat(WikipediaFinder.parseSuggestion("""
+                {"query":{"searchinfo":{"totalhits":0,"suggestion":"茄子蛋"},"search":[]}}"""))
+                .hasValue("茄子蛋");
+        assertThat(WikipediaFinder.parseSuggestion(SEARCH_JSON)).isEmpty();
+        assertThat(WikipediaFinder.parseSuggestion("{}")).isEmpty();
+    }
+
+    @Test
+    void suggestAsksTheSearchApiForASuggestionAndIgnoresFailures() {
+        FakeHttp http = new FakeHttp("""
+                {"query":{"searchinfo":{"suggestion":"茄子蛋"},"search":[]}}""", false);
+
+        assertThat(WikipediaFinder.suggester(http).suggest("茄子旦")).hasValue("茄子蛋");
+        assertThat(http.gets).singleElement().satisfies(uri -> assertThat(uri.toString())
+                .contains("srinfo=suggestion").contains("srlimit=1"));
+        assertThat(WikipediaFinder.suggester(new FakeHttp("", true)).suggest("茄子旦")).isEmpty();
+        assertThat(WikipediaFinder.suggester(new FakeHttp("not json", false)).suggest("茄子旦")).isEmpty();
+        assertThat(WikipediaFinder.suggester(http).suggest(" ")).isEmpty();
+    }
+
+    @Test
     void buildsTraditionalChinesePageUrls() {
         String url = WikipediaFinder.pageUrl("寶可夢 旅途");
         assertThat(url).startsWith("https://zh.wikipedia.org/zh-tw/").doesNotContain(" ", "+");

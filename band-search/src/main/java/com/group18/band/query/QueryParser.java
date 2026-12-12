@@ -42,17 +42,55 @@ public final class QueryParser {
         if (normalized.isEmpty()) {
             throw new InvalidQueryException("請輸入關鍵字");
         }
-        List<String> terms = splitTerms(normalized);
-        if (terms.size() > MAX_KEYWORDS) {
-            terms = terms.subList(0, MAX_KEYWORDS);
-        }
-
         OrderedList keywords = new OrderedList();
-        for (String term : terms) {
-            String canonical = synonyms.canonical(truncate(term));
+        for (String term : terms(raw)) {
+            String canonical = synonyms.canonical(term);
             keywords.add(new Keyword(canonical, weights.weightOf(canonical)));
         }
         return new ParsedQuery(raw, keywords.toList());
+    }
+
+    /**
+     * 查詢中的詞，依使用者輸入的順序、還沒換成同義詞的標準詞（已正規化、已合併已知詞組、已截斷）。
+     * 拼字提示用它組出「你是不是要找：落日飛車 演唱會」；{@link #parse} 的關鍵字則已依權重重新排序。
+     * 輸入完全空白時回傳空清單。
+     */
+    public List<String> terms(String raw) {
+        List<String> terms = joinKnownPhrases(splitTerms(TextNormalizer.normalize(raw)));
+        if (terms.size() > MAX_KEYWORDS) {
+            terms = terms.subList(0, MAX_KEYWORDS);
+        }
+        return terms.stream().map(QueryParser::truncate).toList();
+    }
+
+    /** 這個詞換成同義詞表（含樂團別名）的標準詞。 */
+    public String canonical(String term) {
+        return synonyms.canonical(term);
+    }
+
+    /** 最多把幾個相鄰的詞合併成一個已知詞組。 */
+    private static final int MAX_PHRASE_WORDS = 4;
+
+    /**
+     * 沒加引號的多字英文名，例如「Sunset Rollercoaster 演唱會」：相鄰的詞以空格接起來若是同義詞表（含樂團別名）
+     * 裡的詞，就合併成一個詞，優先合併最長的。
+     */
+    private List<String> joinKnownPhrases(List<String> terms) {
+        List<String> joined = new ArrayList<>();
+        int i = 0;
+        while (i < terms.size()) {
+            int take = 1;
+            for (int n = Math.min(MAX_PHRASE_WORDS, terms.size() - i); n >= 2; n--) {
+                String phrase = String.join(" ", terms.subList(i, i + n));
+                if (!synonyms.canonical(phrase).equals(phrase) || synonyms.variants(phrase).size() > 1) {
+                    take = n;
+                    break;
+                }
+            }
+            joined.add(String.join(" ", terms.subList(i, i + take)));
+            i += take;
+        }
+        return joined;
     }
 
     /** 依 Unicode 字元（code point）截到 50 字，避免把代理對切成一半。 */

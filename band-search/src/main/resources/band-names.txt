@@ -1,0 +1,191 @@
+# 拼字修正用的台灣樂團名單，一行一個名稱（不併入同義詞表）。
+# 來源：https://zh.wikipedia.org/zh-tw/台灣樂團列表（快照 src/main/resources/fixtures/wiki-taiwan-bands.html，擷取日期 2026-12-09）
+# 產生日期：2026-12-12；由 src/test/java/com/group18/band/tools/BandListGenerator.java 產生，請勿手動修改。
+183club
+2moro
+3EP美少女
+4ever
+4 in Love
+ASOS
+A'N'D
+Algae
+AK
+ALL IN 5
+B.A.D
+AcQUA源少年
+Breeze
+BY2
+BOXING樂團
+B.T.O.D
+Circus
+COLOR
+CHING G SQUAD
+C.T.O
+Dears
+Dream Girls
+Double 2樂團
+Energy
+F.I.R.
+F4
+The Fen Fens
+FUN4
+G.I.A
+GTM
+G.O.F
+H.E.R.O
+HUR
+i.n.g
+io
+J.A.M
+J.P.M
+JS
+Kiss組合
+K ONE
+L.A. Boyz
+Lollipop@F
+LamiGirls
+Machi 麻吉
+MOJO
+One fifth
+Popu Lady
+PER6IX
+PINK FUN
+Postm3n
+Q&A
+Roomie
+S.H.E
+Sunday Girls
+Sweety
+StyLe
+Soler
+SIGMA
+SpeXial
+Sun Lady
+Tension
+Tizzy Bac
+鐵之貝克
+Top Twinz
+TOKYO D.
+Twinko
+TITAN泰坦
+VUSUM HANA
+Uplive Girls
+WHYNOT
+WEWE
+WEATHER GIRLS
+X-Dream
+Yummy
+Y.I.Y.O
+ZERO+
+鄰家女孩
+范曉萱&100%樂團
+丸子
+凡人二重唱
+大嘴巴
+小虎隊
+憂歡派對
+少女隊
+山風點伙
+阿妹妹
+麋先生
+大小姐
+三片吐司
+元衛覺醒
+五月天
+五堅情
+W0LF四堅情
+脫拉庫
+痞克四
+MP魔幻力量
+酷愛樂團
+傻酷樂團
+強辯樂團
+東城衛
+六甲樂團
+北原山貓
+拜金小姐
+昊恩家家
+可米小子
+四大天王
+四分衛
+台風
+七朵花
+伊梓帆
+微甜女孩
+自然捲
+夾子電動大樂隊
+刺客合唱團
+旺福
+宇宙人
+羅密歐
+浩角翔起
+麵飽堡
+東方快車
+新寶島康樂隊
+董事長樂團
+紅螞蟻合唱團
+亂彈
+百合二重唱
+南方二重唱
+芭比 BOB
+辦桌二人組
+南台灣小姑娘
+阿爆&Brandy
+阿霈樂團
+信樂團
+南拳媽媽
+南拳媽媽X
+浪花兄弟
+咻比嘟嘩
+城市少女
+拾參樂團
+紅孩兒
+豹小子
+紅唇族
+鐵竹堂
+大囍門
+飛輪海
+夏卡毛樂團
+星星月亮太陽
+星盒子
+丘丘合唱團
+砰砰樂隊
+神木與瞳
+閃亮三姐妹
+閃靈樂團
+動力火車
+動靜樂團
+深白色二人組
+無印良品
+黑Girl
+蜜雪薇琪
+濁水溪公社
+中國娃娃
+錦繡二重唱
+優客李林
+元氣 G-Boys
+糯米團
+蘇打綠
+棉花糖 katncandix2
+櫻桃幫
+冰淇淋少女組
+青鳥飛魚
+福茂女朋友
+武虎將
+Choc7超克7
+景行廳男孩
+自由發揮
+Kangta & Vanness
+嘻哈甜心
+跳浪樂團
+安妮朵拉樂團
+玖壹壹
+草屯囝仔
+超視覺風暴
+火星熊
+八三夭
+滅火器樂團
+法蘭黛
+告五人
+Ozone
+小男孩樂團

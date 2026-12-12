@@ -7,6 +7,7 @@
  *   - 查詢含「查無」        → 沒命中，改列相關的音樂推薦結果（不顯示查無提示）
  *   - 查詢含「離線」        → 所有來源都讀不到（空結果）
  *   - 查詢含「錯誤」        → 500 伺服器錯誤
+ *   - 查詢含「落日非車」「茄子旦」「sunset rollercoster」 → §7 範例，另附 suggestedQuery（拼字提示）
  *   - 其他                  → §7 範例（含 warnings）
  * /api/recommend 依 §6.4 規則回應；沒選目的、或選追蹤展演卻沒答是否限定台灣 → complete=false。
  * 負責人：E
@@ -91,8 +92,20 @@ export async function search(q, k, extended = false) {
       results: results.slice(0, Math.max(0, Number(k) || 10)),
       warnings: ['有 2 個網頁無法讀取，結果可能不完整'],
       extraSources: extended ? [EXTENDED_RESULT.url] : [],
+      suggestedQuery: suggestedQueryFor(query),
     },
   };
+}
+
+/** 模擬拼字提示：查詢含拼錯的團名時回傳建議的查詢（只提示，結果照原查詢），否則為 null。 */
+const MOCK_MISSPELLINGS = { '落日非車': '落日飛車', '茄子旦': '茄子蛋', 'sunset rollercoster': '落日飛車' };
+
+function suggestedQueryFor(query) {
+  let suggested = query.trim().replace(/\s+/g, ' ');
+  for (const [wrong, right] of Object.entries(MOCK_MISSPELLINGS)) {
+    suggested = suggested.replace(new RegExp(wrong, 'gi'), right);
+  }
+  return suggested === query.trim().replace(/\s+/g, ' ') ? null : suggested;
 }
 
 const EXTENDED_RESULT = {

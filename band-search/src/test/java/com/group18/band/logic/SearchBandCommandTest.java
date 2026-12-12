@@ -10,12 +10,15 @@ import com.group18.band.model.SearchResult;
 import com.group18.band.query.InvalidQueryException;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
+import com.group18.band.query.SpellingCorrector;
+import com.group18.band.query.WeightTable;
 import com.group18.band.rank.PageScorer;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.related.RelatedPageFinder;
+import com.group18.band.related.SpellingSuggester;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -77,7 +80,8 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_B)).thenReturn(b);
         when(treeBuilder.build(a)).thenReturn(treeA);
         when(treeBuilder.build(b)).thenReturn(treeB);
-        RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6), List.of());
+        // 有提到全部實體（落日飛車）、標題不是它、也不是售票網站：依意圖調整的倍數為 1，結果不變
+        RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6, "落日飛車", 1), List.of());
         when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
 
         SearchResult result = command(2, List.of(SEED_A, SEED_B)).execute();
@@ -96,6 +100,46 @@ class SearchBandCommandTest {
         ScoreDetail detail = new ScoreDetail(3, Map.of("演唱會", 1));
         when(scorer.score("標題", "正文", KEYWORDS)).thenReturn(detail);
         assertThat(fn.getValue().score("標題", "正文")).isSameAs(detail);
+    }
+
+    @Test
+    void misspelledBandNameAddsASuggestedQueryWithoutChangingTheResults() {
+        String typo = "落日非車 演唱會";
+        List<Keyword> keywords = List.of(new Keyword("演唱會", 3), new Keyword("落日非車", 3));
+        when(parser.parse(typo)).thenReturn(new ParsedQuery(typo, keywords));
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
+        WebTree treeA = mock(WebTree.class);
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(treeBuilder.build(a)).thenReturn(treeA);
+        RankedPage page = new RankedPage(1, SEED_A, "A", 9, 9, Map.of("演唱會", 3), List.of());
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        SpellingAdvisor advisor = new SpellingAdvisor(new QueryParser(WeightTable.defaults()),
+                SpellingCorrector.defaults(), SpellingSuggester.NONE, WeightTable.defaults());
+
+        SearchResult plain = new SearchBandCommand(typo, 5, parser, crawlService, treeBuilder, rankingService, scorer,
+                List.of(SEED_A), RelatedPageFinder.NONE).execute();
+        SearchResult hinted = new SearchBandCommand(typo, 5, parser, crawlService, treeBuilder, rankingService, scorer,
+                List.of(SEED_A), RelatedPageFinder.NONE).withSpellingAdvisor(advisor).execute();
+
+        assertThat(plain.suggestedQuery()).isNull();
+        assertThat(hinted.suggestedQuery()).isEqualTo("落日飛車 演唱會");
+        // 只提示，不自動改：查詢、關鍵字與結果都和沒有提示時相同
+        assertThat(hinted.query()).isEqualTo(typo);
+        assertThat(hinted.keywords()).isEqualTo(plain.keywords());
+        assertThat(hinted.results()).isEqualTo(plain.results());
+        assertThat(hinted.extraSources()).isEqualTo(plain.extraSources());
+    }
+
+    @Test
+    void correctlySpelledQueryHasNoSuggestion() {
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(new CrawlResult(SEED_A, List.of(), List.of()));
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+        SpellingAdvisor advisor = new SpellingAdvisor(new QueryParser(WeightTable.defaults()),
+                SpellingCorrector.defaults(), SpellingSuggester.NONE, WeightTable.defaults());
+
+        SearchResult result = command(5, List.of(SEED_A)).withSpellingAdvisor(advisor).execute();
+
+        assertThat(result.suggestedQuery()).isNull();
     }
 
     @Test

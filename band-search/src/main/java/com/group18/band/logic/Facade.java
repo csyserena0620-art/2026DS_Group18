@@ -7,10 +7,13 @@ import com.group18.band.model.Recommendation;
 import com.group18.band.model.SearchResult;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
+import com.group18.band.query.SpellingCorrector;
+import com.group18.band.query.WeightTable;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.recommend.DecisionTree;
 import com.group18.band.related.RelatedPageFinder;
+import com.group18.band.related.SpellingSuggester;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -32,10 +35,12 @@ public class Facade {
     private final ObjectProvider<DecisionTree> decisionTree;
     private final BandProperties properties;
     private final RelatedPageFinder relatedFinder;
+    private final SpellingSuggester spellingSuggester;
 
     public Facade(ObjectProvider<QueryParser> parser, CrawlService crawlService, WebTreeBuilder treeBuilder,
                   RankingService rankingService, Scorer scorer, ObjectProvider<DecisionTree> decisionTree,
-                  BandProperties properties, RelatedPageFinder relatedFinder) {
+                  BandProperties properties, RelatedPageFinder relatedFinder, SpellingSuggester spellingSuggester) {
+        this.spellingSuggester = spellingSuggester;
         this.parser = parser;
         this.crawlService = crawlService;
         this.treeBuilder = treeBuilder;
@@ -57,8 +62,12 @@ public class Facade {
 
     /** @param extended 延伸模式：另外以外部搜尋結果作為候選網頁 */
     public SearchResult search(String q, int k, boolean extended) {
-        return distribute(new SearchBandCommand(q, k, parser.getObject(), crawlService, treeBuilder,
-                rankingService, scorer, properties.seeds(), relatedFinder, extended));
+        QueryParser queryParser = parser.getObject();
+        // 拼字提示（「你是不是要找：…」）：只提示，不改變這次的搜尋結果
+        SpellingAdvisor spelling = new SpellingAdvisor(queryParser, SpellingCorrector.defaults(), spellingSuggester,
+                WeightTable.defaults());
+        return distribute(new SearchBandCommand(q, k, queryParser, crawlService, treeBuilder,
+                rankingService, scorer, properties.seeds(), relatedFinder, extended).withSpellingAdvisor(spelling));
     }
 
     public Recommendation recommend(RecommendRequest req) {

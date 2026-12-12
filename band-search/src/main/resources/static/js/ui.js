@@ -169,9 +169,12 @@ class ResultsView {
       el('span', { text: err?.message ?? '發生未知錯誤' }));
   }
 
-  /** @param {{query:string, keywords:Array, results:Array, warnings:Array}} result */
+  /** @param {{query:string, keywords:Array, results:Array, warnings:Array, suggestedQuery?:string|null}} result */
   showResult(result) {
     this.#reset();
+
+    const suggestion = this.#suggestion(result?.suggestedQuery);
+    if (suggestion) this.warnings.append(suggestion);
 
     for (const w of result?.warnings ?? []) {
       this.warnings.append(el('p', { className: 'warning', text: w, attrs: { role: 'note' } }));
@@ -195,6 +198,20 @@ class ResultsView {
         : null);
 
     for (const page of results) this.list.append(this.#card(page, result.query, extra.has(page.url)));
+  }
+
+  /** 樂團名疑似拼錯時的「你是不是要找：…」；點了就用建議的查詢重新搜尋。沒有建議時回傳 null。 */
+  #suggestion(suggestedQuery) {
+    const query = typeof suggestedQuery === 'string' ? suggestedQuery.trim() : '';
+    if (query === '') return null;
+    const link = el('button', { className: 'suggestion__link', text: query, attrs: { type: 'button' } });
+    link.addEventListener('click', () => {
+      mediator.notify('results', Events.SUGGESTION_APPLY, { query });
+    });
+    return el('p', { className: 'suggestion', attrs: { role: 'note' } }, [
+      el('span', { text: '你是不是要找：' }),
+      link,
+    ]);
   }
 
   #card(page, query, fromExtendedSearch) {

@@ -12,6 +12,7 @@ export const Events = Object.freeze({
   EXPLORE_SUBMIT: 'explore:submit',
   RECOMMEND_RESULT: 'recommend:result',
   RECOMMEND_APPLY: 'recommend:apply',
+  SUGGESTION_APPLY: 'suggestion:apply',
 });
 
 class Mediator {
@@ -52,6 +53,10 @@ class Mediator {
         // payload：{ query }。把建議查詢填入搜尋框並執行搜尋（搜尋框自己會發出 search:submit）
         this.#get('searchForm')?.setQueryAndSubmit(payload.query);
         this.#get('results')?.reveal();
+        break;
+      case Events.SUGGESTION_APPLY:
+        // payload：{ query }。使用者點了「你是不是要找：…」，用建議的查詢重新搜尋
+        this.#get('searchForm')?.setQueryAndSubmit(payload.query);
         break;
       default:
         console.warn(`[mediator] 未處理的事件 ${event}（來自 ${sender}）`);

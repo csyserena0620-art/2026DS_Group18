@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -53,6 +55,52 @@ class ParallelPageLoaderTest {
         now.addAndGet(Duration.ofMinutes(31).toNanos());
         loader.loadAll(List.of("https://a.test/"));
         assertThat(calls).hasValue(5);
+    }
+
+    @Test
+    void pagesNotLoadedWithinTheTimeLimitAreInterruptedAndCountAsFailed() {
+        Crawler crawler = mock(Crawler.class);
+        when(crawler.crawl(anyString())).thenAnswer(inv -> {
+            String url = inv.getArgument(0);
+            if (url.contains("slow")) {
+                Thread.sleep(Duration.ofSeconds(30));
+            }
+            return ok(url);
+        });
+        ParallelPageLoader loader = new ParallelPageLoader(() -> crawler, 2, Duration.ofMinutes(30),
+                Duration.ofMillis(300), 2);
+
+        long start = System.nanoTime();
+        List<CrawlResult> results = loader.loadAll(List.of("https://fast.test/", "https://slow.test/"));
+
+        assertThat(results.get(0).pages()).hasSize(1);
+        assertThat(results.get(1).pages()).isEmpty();
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void readsAtMostMaxPerHostPagesOfTheSameSiteAtOnce() {
+        Map<String, AtomicInteger> running = new ConcurrentHashMap<>();
+        Map<String, AtomicInteger> peak = new ConcurrentHashMap<>();
+        Crawler crawler = mock(Crawler.class);
+        when(crawler.crawl(anyString())).thenAnswer(inv -> {
+            String url = inv.getArgument(0);
+            String host = java.net.URI.create(url).getHost();
+            int now = running.computeIfAbsent(host, h -> new AtomicInteger()).incrementAndGet();
+            peak.computeIfAbsent(host, h -> new AtomicInteger()).accumulateAndGet(now, Math::max);
+            Thread.sleep(50);
+            running.get(host).decrementAndGet();
+            return ok(url);
+        });
+        // 8 個爬蟲可以同時跑，但同一個網站最多 1 頁
+        ParallelPageLoader loader = new ParallelPageLoader(() -> crawler, 8, Duration.ofMinutes(30), null, 1);
+
+        List<CrawlResult> results = loader.loadAll(List.of("https://wiki.test/a", "https://wiki.test/b",
+                "https://wiki.test/c", "https://other.test/a", "https://other.test/b"));
+
+        assertThat(results).allSatisfy(r -> assertThat(r.pages()).hasSize(1));
+        assertThat(peak.get("wiki.test")).hasValue(1);
+        assertThat(peak.get("other.test")).hasValue(1);
     }
 
     @Test

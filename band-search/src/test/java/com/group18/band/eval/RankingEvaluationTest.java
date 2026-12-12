@@ -8,9 +8,16 @@ import com.group18.band.crawler.UrlNormalizer;
 import com.group18.band.model.CrawlResult;
 import com.group18.band.model.Keyword;
 import com.group18.band.model.RankedPage;
+import com.group18.band.query.EventDates;
+import com.group18.band.query.IntentRanker;
+import com.group18.band.query.PageSignals;
+import com.group18.band.query.QueryIntent;
+import com.group18.band.query.SearchIntent;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
 import com.group18.band.query.ScoringRules;
+import com.group18.band.query.SynonymTable;
+import com.group18.band.query.WeightTable;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebTree;
 import com.group18.band.rank.WebTreeBuilder;
@@ -26,6 +33,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -66,7 +74,32 @@ class RankingEvaluationTest {
                     .withMaxCountedHits(5).withChildWeight(1.0, true).withName("+種子子頁不加回"),
             ScoringRules.PROPOSAL.withSynonyms(true).withWholeEnglishWords(true).withDefaultWeight(3)
                     .withMaxCountedHits(5).withChildWeight(0.5, true).withName("+子頁乘 0.5"),
-            ScoringRules.OPTIMIZED.withName("+標題加分（優化版）"));
+            ScoringRules.OPTIMIZED.withName("+標題加分（優化版）"),
+            ScoringRules.OPTIMIZED.withName(IntentStep.NAME));
+
+    /**
+     * 最後一欄：優化版再加上 IntentRanker（依意圖與實體調整名次，與 SearchBandCommand 相同）。
+     * 快照沒有外部搜尋，所以只量得到「本人判斷、網站加權、近期場次」；近期場次以快照擷取日當作今天。
+     */
+    static final class IntentStep {
+        static final String NAME = "+意圖與本人判斷";
+        static final IntentRanker RANKER = new IntentRanker(SynonymTable.defaults());
+        static final LocalDate SNAPSHOT_DATE = LocalDate.of(2026, 12, 9);
+    }
+
+    /** 找演唱會時，每棵樹根頁本身的日期狀態（與 SearchBandCommand 相同）。 */
+    static Map<String, PageSignals> freshnessSignals(List<WebTree> trees, QueryIntent intent) {
+        Map<String, PageSignals> signals = new LinkedHashMap<>();
+        if (intent.intent() != SearchIntent.LIVE) {
+            return signals;
+        }
+        for (WebTree tree : trees) {
+            String text = tree.root().getTitle() + "\n" + tree.root().getBodyText();
+            signals.put(tree.root().getUrl(),
+                    new PageSignals(null, EventDates.assess(text, IntentStep.SNAPSHOT_DATE)));
+        }
+        return signals;
+    }
 
     private static Map<String, String> fileToUrl;
     private static List<CrawlResult> crawled;
@@ -78,8 +111,11 @@ class RankingEvaluationTest {
         }
     }
 
-    /** 一個查詢在一組規則下的結果：正解名次（0 表示前 K 名內沒有）與第 1 名的標題。 */
-    record Outcome(int rank, String top) {
+    /**
+     * 一個查詢在一組規則下的結果：正解名次（0 表示前 K 名內沒有）與第 1 名的標題；
+     * autoSearch 只有意圖欄才有值：前幾名不是本人，搜尋時會自動到外部找。
+     */
+    record Outcome(int rank, String top, boolean autoSearch) {
     }
 
     @BeforeAll
@@ -162,7 +198,17 @@ class RankingEvaluationTest {
             }
         }
         List<Keyword> keywords = parser.parse(query.query()).keywords();
-        List<RankedPage> ranked = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords), TOP_K);
+        List<RankedPage> ranked;
+        boolean autoSearch = false;
+        if (IntentStep.NAME.equals(rules.name())) {
+            List<RankedPage> all = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords),
+                    Math.max(TOP_K, trees.size()));
+            QueryIntent intent = QueryIntent.analyze(keywords, WeightTable.defaults());
+            autoSearch = !IntentStep.RANKER.coversEntity(all, intent);
+            ranked = IntentStep.RANKER.rerank(all, intent, TOP_K, freshnessSignals(trees, intent));
+        } else {
+            ranked = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords), TOP_K);
+        }
 
         int rank = 0;
         for (RankedPage page : ranked) {
@@ -172,7 +218,7 @@ class RankingEvaluationTest {
             }
         }
         String top = ranked.isEmpty() ? "（無結果）" : shortTitle(ranked.get(0).title());
-        return new Outcome(rank, top);
+        return new Outcome(rank, top, autoSearch);
     }
 
     private String report(Map<ScoringRules, List<Outcome>> results) {
@@ -223,6 +269,20 @@ class RankingEvaluationTest {
                         .append(query.note()).append(" |\n");
             }
         }
+        md.append("\n## 本人判斷：會不會自動到外部找本人的頁面（").append(IntentStep.NAME).append("）\n\n");
+        md.append("有專頁的查詢應該「不會」（種子裡已經有本人），沒有專頁的應該「會」。\n\n");
+        md.append("| 查詢 | 有專頁 | 自動外部搜尋 | 判斷正確 |\n|---|---|---|---|\n");
+        int correct = 0;
+        for (int i = 0; i < queries.size(); i++) {
+            EvalQuery query = queries.get(i);
+            boolean auto = last.get(i).autoSearch();
+            boolean right = auto != query.answerable();
+            correct += right ? 1 : 0;
+            md.append("| `").append(query.query()).append("` | ").append(query.answerable() ? "有" : "沒有")
+                    .append(" | ").append(auto ? "會" : "不會").append(" | ").append(right ? "✓" : "✗").append(" |\n");
+        }
+        md.append("\n判斷正確：").append(correct).append(" / ").append(queries.size()).append('\n');
+
         md.append("\n快照只有 15 個種子首頁。維基百科種子之間互相連結（例如大港開唱頁連到落日飛車頁），")
                 .append("所以同站的種子頁會被當成子頁爬進來，「種子子頁不加回」量的就是這個；")
                 .append("其他網站的子頁沒有快照，一般子頁打折的效果要用 hybrid／live 模式才看得到。\n");
