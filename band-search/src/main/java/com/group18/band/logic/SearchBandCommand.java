@@ -99,6 +99,8 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     private final LocalDate today;
     /** 外部搜尋來的頁面（根頁網址）在搜尋引擎結果中的名次。 */
     private final Map<String, Integer> engineRanks = new HashMap<>();
+    /** 拼字提示；null 表示不提示。 */
+    private SpellingAdvisor spellingAdvisor;
 
     /** 台灣時間，判斷演唱會日期用。 */
     static final ZoneId TAIPEI = ZoneId.of("Asia/Taipei");
@@ -219,7 +221,28 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         if (failedPages > 0) {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
-        return new SearchResult(parsed.raw(), keywords, ranked, warnings, List.copyOf(extraSources));
+        // 8. 樂團名疑似拼錯時附上建議的查詢；只提示，這次的結果仍照使用者原本的查詢
+        String suggestedQuery = spellingAdvisor == null ? null : suggestQuery();
+        return new SearchResult(parsed.raw(), keywords, ranked, warnings, List.copyOf(extraSources), suggestedQuery);
+    }
+
+    /** 拼字建議失敗不影響搜尋結果。 */
+    private String suggestQuery() {
+        try {
+            return spellingAdvisor.suggest(query).orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 附上拼字提示（「你是不是要找：…」）。沒有設定時不提示。
+     *
+     * @return 這個指令本身，方便串接
+     */
+    public SearchBandCommand withSpellingAdvisor(SpellingAdvisor advisor) {
+        this.spellingAdvisor = advisor;
+        return this;
     }
 
     /**

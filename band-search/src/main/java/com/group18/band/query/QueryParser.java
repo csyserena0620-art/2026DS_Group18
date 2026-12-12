@@ -42,17 +42,30 @@ public final class QueryParser {
         if (normalized.isEmpty()) {
             throw new InvalidQueryException("請輸入關鍵字");
         }
-        List<String> terms = joinKnownPhrases(splitTerms(normalized));
-        if (terms.size() > MAX_KEYWORDS) {
-            terms = terms.subList(0, MAX_KEYWORDS);
-        }
-
         OrderedList keywords = new OrderedList();
-        for (String term : terms) {
-            String canonical = synonyms.canonical(truncate(term));
+        for (String term : terms(raw)) {
+            String canonical = synonyms.canonical(term);
             keywords.add(new Keyword(canonical, weights.weightOf(canonical)));
         }
         return new ParsedQuery(raw, keywords.toList());
+    }
+
+    /**
+     * 查詢中的詞，依使用者輸入的順序、還沒換成同義詞的標準詞（已正規化、已合併已知詞組、已截斷）。
+     * 拼字提示用它組出「你是不是要找：落日飛車 演唱會」；{@link #parse} 的關鍵字則已依權重重新排序。
+     * 輸入完全空白時回傳空清單。
+     */
+    public List<String> terms(String raw) {
+        List<String> terms = joinKnownPhrases(splitTerms(TextNormalizer.normalize(raw)));
+        if (terms.size() > MAX_KEYWORDS) {
+            terms = terms.subList(0, MAX_KEYWORDS);
+        }
+        return terms.stream().map(QueryParser::truncate).toList();
+    }
+
+    /** 這個詞換成同義詞表（含樂團別名）的標準詞。 */
+    public String canonical(String term) {
+        return synonyms.canonical(term);
     }
 
     /** 最多把幾個相鄰的詞合併成一個已知詞組。 */

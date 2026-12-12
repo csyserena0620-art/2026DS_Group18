@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param parallelism      同時讀取幾個外部頁面
  * @param maxPerHost       同一個網站同時最多讀幾個頁面
  * @param loadTimeoutMs    讀取外部頁面最多等多久（毫秒）；逾時的頁面改用搜尋引擎給的內文
+ * @param spellingSuggest  自己的字典給不出拼字建議時，是否參考維基百科搜尋的拼字建議（需要連網）
  */
 @ConfigurationProperties("band.related")
 public record RelatedProperties(@DefaultValue("true") boolean enabled,
@@ -25,7 +26,8 @@ public record RelatedProperties(@DefaultValue("true") boolean enabled,
                                 @DefaultValue("2") int maxChildren,
                                 @DefaultValue("4") int parallelism,
                                 @DefaultValue("2") int maxPerHost,
-                                @DefaultValue("4000") int loadTimeoutMs) {
+                                @DefaultValue("4000") int loadTimeoutMs,
+                                @DefaultValue("true") boolean spellingSuggest) {
 
     public boolean hasTavilyKey() {
         return tavilyApiKey != null && !tavilyApiKey.isBlank();

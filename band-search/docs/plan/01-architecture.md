@@ -79,6 +79,11 @@ band-search/
           ├ 總分為 0 的根頁排除
           └ RankHeap（容量 K 的 Min-Heap）→ getTopK()
      5. 組成 SearchResult（含 warnings：讀取失敗的網址數）
+     6. SpellingAdvisor.suggest(q)                → suggestedQuery（只提示，不改變上面的結果）
+          ├ SpellingCorrector：實體（樂團名等）和已知名稱（別名字典＋band-names.txt）逐一比編輯距離
+          │   門檻：1 個字不修正；2～3 個字最多錯 1 個字；4 個字以上最多錯 2 個字；最接近的不只一個就不建議
+          └ 字典給不出建議、而且有字典外的實體時，才問維基百科搜尋的 searchinfo.suggestion
+              （band.related.spelling-suggest=false 時不問；差異超過門檻或與原查詢相同時不採用）
 ```
 
 ### 4.2 探索推薦（RecommendCommand）
@@ -118,7 +123,13 @@ public record ChildLink(String url, String title, double totalScore) {}
 public record RankedPage(int rank, String url, String title, double totalScore, double ownScore,
                          Map<String, Integer> hits, List<ChildLink> topChildren) {}
 
-public record SearchResult(String query, List<Keyword> keywords, List<RankedPage> results, List<String> warnings) {}
+/**
+ * extraSources：外部搜尋另外加入的候選網址（沒有時為空清單）。
+ * suggestedQuery：樂團名疑似拼錯時建議的查詢（例如「落日飛車 演唱會」），只提示、不影響這次的 results；
+ * 沒有建議時為 null。另有 4 個參數（無 extraSources、無建議）與 5 個參數（無建議）的建構子。
+ */
+public record SearchResult(String query, List<Keyword> keywords, List<RankedPage> results, List<String> warnings,
+                           List<String> extraSources, String suggestedQuery) {}
 
 /** goal：live｜works｜style；taiwanOnly 只在 goal=live 時需要；genre、band 可為 null */
 public record RecommendRequest(String goal, Boolean taiwanOnly, String genre, String band) {}
@@ -322,9 +333,14 @@ public final class RecommendCommand extends AbstractCommand<Recommendation> { ..
       "topChildren": [{"url": "https://zh.wikipedia.org/zh-tw/xxx", "title": "某子頁", "totalScore": 11.0}]
     }
   ],
-  "warnings": ["有 2 個網頁無法讀取，結果可能不完整"]
+  "warnings": ["有 2 個網頁無法讀取，結果可能不完整"],
+  "extraSources": [],
+  "suggestedQuery": null
 }
 ```
+
+拼錯樂團名時（例如 `q=落日非車 演唱會`），結果照原查詢排名，另外附上 `"suggestedQuery": "落日飛車 演唱會"`，
+前端在結果上方顯示「你是不是要找：落日飛車 演唱會」，點了就用建議的查詢重新搜尋。
 
 ## 8. 設定檔（`application.properties`）
 

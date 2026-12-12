@@ -19,6 +19,7 @@ import com.group18.band.related.FirstMatchFinder;
 import com.group18.band.related.HttpTransport;
 import com.group18.band.related.ParallelPageLoader;
 import com.group18.band.related.RelatedPageFinder;
+import com.group18.band.related.SpellingSuggester;
 import com.group18.band.related.TavilyFinder;
 import com.group18.band.related.WikipediaFinder;
 import org.slf4j.Logger;
@@ -139,6 +140,19 @@ public class AppConfig {
         }
         finders.add(new WikipediaFinder(http, pageLoader, treeBuilder, related.maxPages()));
         return new FirstMatchFinder(finders);
+    }
+
+    /**
+     * 自己的字典給不出拼字建議時參考的外部建議：維基百科搜尋的 searchinfo.suggestion。
+     * band.related.enabled 或 band.related.spelling-suggest 為 false 時不連網、不提供。
+     */
+    @Bean
+    public SpellingSuggester spellingSuggester(RelatedProperties related, BandProperties properties) {
+        if (!related.enabled() || !related.spellingSuggest()) {
+            return SpellingSuggester.NONE;
+        }
+        BandProperties.Crawl c = properties.crawl();
+        return WikipediaFinder.suggester(HttpTransport.jdk(c.timeoutMs(), c.userAgent()));
     }
 
     /** 外部頁面：有子頁時深度 1，每頁最多「1 ＋ 子頁數」頁、只爬同網站，等待間隔沿用 band.crawl.delay-ms。 */
