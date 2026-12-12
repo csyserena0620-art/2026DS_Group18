@@ -100,8 +100,15 @@ public class AppConfig {
     /**
      * 關鍵字沒命中種子網站時，到外部找相關的音樂頁面：有 Tavily key 時先用 Tavily，沒結果再用維基百科。
      *
-     * <p>外部頁面一律連網讀取（不受 fetch-mode 影響），且只讀該頁本身（深度 0、不展開子連結），
-     * 由 ParallelPageLoader 同時讀取並快取，不與種子網站的快取混在一起。
+     * <p>外部頁面一律連網讀取（不受 fetch-mode 影響），由 ParallelPageLoader 同時讀取並快取，不與種子網站的快取混在一起。
+     * 為了減少對外部網站的負擔：
+     * <ul>
+     *   <li>Tavily 只有前 band.related.tavily-crawl-top 筆自己讀取，並往下爬 band.related.max-children 個同網站子頁；
+     *       其餘直接用 Tavily 回傳的全文，不連線；同一個查詢在快取時間內不重複呼叫 Tavily；</li>
+     *   <li>維基百科條目只讀單頁（條目本身已經很完整）；</li>
+     *   <li>同一個網站同時最多讀 band.related.max-per-host 頁，爬蟲之間的間隔沿用 band.crawl.delay-ms，並遵守 robots.txt；</li>
+     *   <li>超過 band.related.load-timeout-ms 還沒讀完的頁面改用搜尋引擎給的內文，避免整個搜尋被拖慢。</li>
+     * </ul>
      */
     @Bean
     public RelatedPageFinder relatedPageFinder(RelatedProperties related, BandProperties properties,
@@ -111,19 +118,33 @@ public class AppConfig {
         }
         BandProperties.Crawl c = properties.crawl();
         HttpTransport http = HttpTransport.jdk(c.timeoutMs(), c.userAgent());
+        Duration cacheTtl = Duration.ofMinutes(c.cacheTtlMinutes());
+        Duration timeLimit = Duration.ofMillis(related.loadTimeoutMs());
+        CrawlConfig withChildren = externalCrawlConfig(related, c);
+        CrawlConfig singlePage = new CrawlConfig(0, 1, 0, true);
+        ParallelPageLoader treeLoader = new ParallelPageLoader(
+                () -> new Crawler(new HTMLHandler(liveFetcher(properties)), withChildren),
+                related.parallelism(), cacheTtl, timeLimit, related.maxPerHost());
         ParallelPageLoader pageLoader = new ParallelPageLoader(
-                () -> new Crawler(new HTMLHandler(liveFetcher(properties)), new CrawlConfig(0, 1, 0, true)),
-                related.maxPages(), Duration.ofMinutes(c.cacheTtlMinutes()));
+                () -> new Crawler(new HTMLHandler(liveFetcher(properties)), singlePage),
+                related.parallelism(), cacheTtl, timeLimit, related.maxPerHost());
 
         List<RelatedPageFinder> finders = new ArrayList<>();
         if (related.hasTavilyKey()) {
-            finders.add(new TavilyFinder(http, related.tavilyApiKey().trim(), related.maxPages()));
+            finders.add(new TavilyFinder(http, related.tavilyApiKey().trim(), related.tavilyMaxResults(), treeLoader,
+                    treeBuilder, related.tavilyCrawlTop(), cacheTtl));
             LOG.info("相關音樂搜尋：已讀到 TAVILY_API_KEY，先用 Tavily，沒結果再用維基百科");
         } else {
             LOG.info("相關音樂搜尋：沒有設定 TAVILY_API_KEY，只用維基百科");
         }
         finders.add(new WikipediaFinder(http, pageLoader, treeBuilder, related.maxPages()));
         return new FirstMatchFinder(finders);
+    }
+
+    /** 外部頁面：有子頁時深度 1，每頁最多「1 ＋ 子頁數」頁、只爬同網站，等待間隔沿用 band.crawl.delay-ms。 */
+    static CrawlConfig externalCrawlConfig(RelatedProperties related, BandProperties.Crawl c) {
+        int children = Math.max(0, related.maxChildren());
+        return new CrawlConfig(children > 0 ? 1 : 0, 1 + children, c.delayMs(), true);
     }
 
     /** band.scoring-rules：optimized（預設）或 proposal（計畫書基準），見 {@link ScoringRules}。 */

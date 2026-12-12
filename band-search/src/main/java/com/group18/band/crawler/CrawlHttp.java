@@ -6,9 +6,9 @@ import org.jsoup.Jsoup;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** 以 jsoup 取得 HTTP 回應，並在存取每一站之前檢查該站的 robots.txt。 */
 final class CrawlHttp {
@@ -29,7 +29,11 @@ final class CrawlHttp {
     private record CachedRules(RobotsRules rules, long expiresAt) {
     }
 
-    private final Map<URI, CachedRules> robots = new HashMap<>();
+    /**
+     * 所有 CrawlHttp 共用的 robots.txt 快取（鍵為「User-Agent 換行 robots.txt 網址」）。外部頁面由多個 Crawler 同時讀取，
+     * 共用快取才不會讓每個 Crawler 都去同一個網站重讀一次 robots.txt。
+     */
+    private static final Map<String, CachedRules> ROBOTS = new ConcurrentHashMap<>();
     private final int timeoutMs;
     private final String userAgent;
     private final long delayMs;
@@ -67,7 +71,8 @@ final class CrawlHttp {
             throw new IOException("網址必須是絕對 HTTP(S) 網址：" + url);
         }
         URI robotsUrl = url.resolve("/robots.txt");
-        CachedRules cached = robots.get(robotsUrl);
+        String cacheKey = userAgent + "\n" + robotsUrl;
+        CachedRules cached = ROBOTS.get(cacheKey);
         if (cached != null && System.nanoTime() - cached.expiresAt() < 0) {
             return cached;
         }
@@ -96,7 +101,7 @@ final class CrawlHttp {
         }
 
         cached = new CachedRules(rules, System.nanoTime() + ROBOTS_TTL_NANOS);
-        robots.put(robotsUrl, cached);
+        ROBOTS.put(cacheKey, cached);
         return cached;
     }
 

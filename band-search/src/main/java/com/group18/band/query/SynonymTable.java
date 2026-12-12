@@ -13,14 +13,19 @@ import java.util.Set;
  *
  * <p>例如查詢「音樂類型」會變成關鍵字「曲風」，計分時網頁裡的「曲風」「音樂類型」「樂風」都算命中「曲風」。
  * 太常見的詞（風格、類型、演出、live）容易誤判，刻意不列入。
+ *
+ * <p>預設表另外併入 {@link BandAliases} 的樂團別名，例如「Sunset Rollercoaster」「落日飞车」都算成「落日飛車」。
  */
 public final class SynonymTable {
 
-    private static final List<List<String>> DEFAULT_GROUPS = List.of(
+    private static final List<List<String>> TERM_GROUPS = List.of(
             List.of("演唱會", "演唱会", "巡迴演唱會", "巡迴演出", "巡演", "音樂會", "音乐会", "專場"),
             List.of("成名曲", "代表作品", "代表作", "代表曲", "代表歌曲", "招牌曲", "主打歌"),
             List.of("曲風", "曲风", "音樂類型", "音乐类型", "音樂風格", "音乐风格", "樂風"),
-            List.of("樂團", "乐团", "樂隊", "乐队"));
+            List.of("樂團", "乐团", "樂隊", "乐队"),
+            List.of("售票", "购票", "購票", "門票", "门票", "票券", "訂票", "订票", "搶票", "抢票"));
+
+    private static final List<List<String>> DEFAULT_GROUPS = concat(TERM_GROUPS, BandAliases.load());
 
     /** 長的詞排前面，計次時先比對「代表作品」再比對「代表作」。必須宣告在 DEFAULTS 之前，否則建立預設表時仍是 null。 */
     private static final Comparator<String> LONGEST_FIRST =
@@ -60,7 +65,13 @@ public final class SynonymTable {
         }
     }
 
-    /** 演唱會、成名曲、曲風、樂團四組（含簡體寫法）。 */
+    private static List<List<String>> concat(List<List<String>> first, List<List<String>> second) {
+        List<List<String>> all = new ArrayList<>(first);
+        all.addAll(second);
+        return List.copyOf(all);
+    }
+
+    /** 演唱會、成名曲、曲風、樂團、售票五組（含簡體寫法），加上樂團別名字典。 */
     public static SynonymTable defaults() {
         return DEFAULTS;
     }

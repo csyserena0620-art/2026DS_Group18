@@ -42,7 +42,7 @@ public final class QueryParser {
         if (normalized.isEmpty()) {
             throw new InvalidQueryException("請輸入關鍵字");
         }
-        List<String> terms = splitTerms(normalized);
+        List<String> terms = joinKnownPhrases(splitTerms(normalized));
         if (terms.size() > MAX_KEYWORDS) {
             terms = terms.subList(0, MAX_KEYWORDS);
         }
@@ -53,6 +53,31 @@ public final class QueryParser {
             keywords.add(new Keyword(canonical, weights.weightOf(canonical)));
         }
         return new ParsedQuery(raw, keywords.toList());
+    }
+
+    /** 最多把幾個相鄰的詞合併成一個已知詞組。 */
+    private static final int MAX_PHRASE_WORDS = 4;
+
+    /**
+     * 沒加引號的多字英文名，例如「Sunset Rollercoaster 演唱會」：相鄰的詞以空格接起來若是同義詞表（含樂團別名）
+     * 裡的詞，就合併成一個詞，優先合併最長的。
+     */
+    private List<String> joinKnownPhrases(List<String> terms) {
+        List<String> joined = new ArrayList<>();
+        int i = 0;
+        while (i < terms.size()) {
+            int take = 1;
+            for (int n = Math.min(MAX_PHRASE_WORDS, terms.size() - i); n >= 2; n--) {
+                String phrase = String.join(" ", terms.subList(i, i + n));
+                if (!synonyms.canonical(phrase).equals(phrase) || synonyms.variants(phrase).size() > 1) {
+                    take = n;
+                    break;
+                }
+            }
+            joined.add(String.join(" ", terms.subList(i, i + take)));
+            i += take;
+        }
+        return joined;
     }
 
     /** 依 Unicode 字元（code point）截到 50 字，避免把代理對切成一半。 */

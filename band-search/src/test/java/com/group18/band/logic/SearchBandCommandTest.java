@@ -77,7 +77,8 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_B)).thenReturn(b);
         when(treeBuilder.build(a)).thenReturn(treeA);
         when(treeBuilder.build(b)).thenReturn(treeB);
-        RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6), List.of());
+        // 有提到全部實體（落日飛車）、標題不是它、也不是售票網站：依意圖調整的倍數為 1，結果不變
+        RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6, "落日飛車", 1), List.of());
         when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
 
         SearchResult result = command(2, List.of(SEED_A, SEED_B)).execute();

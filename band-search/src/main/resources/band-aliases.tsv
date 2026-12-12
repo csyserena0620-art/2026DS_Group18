@@ -1,0 +1,24 @@
+# 樂團別名字典：每行「標準名<TAB>別名<TAB>別名…」，第一欄是畫面上顯示的名字。
+# 查詢時任何一個別名都會換成標準名，計分時網頁裡出現任何一個寫法都算命中（見 query/BandAliases.java）。
+# 只收確定的別名；容易和一般英文單字撞名的（例如 Collage、Echo、Mixer）不要加，否則會把無關的網頁算進來。
+# 同一個詞不能同時出現在兩行，也不能和 SynonymTable 內建的同義詞重複。
+落日飛車	落日飞车	Sunset Rollercoaster
+草東沒有派對	草东没有派对	草東	草东	No Party For Cao Dong
+告五人	Accusefive
+滅火器	灭火器	Fire EX.	Fire EX
+大象體操	大象体操	Elephant Gym
+茄子蛋	EggPlantEgg
+美秀集團	美秀集团	Amazing Show
+拍謝少年	拍谢少年	Sorry Youth
+血肉果汁機	血肉果汁机	Flesh Juicer
+閃靈	闪灵	Chthonic
+五月天	Mayday
+蘇打綠	苏打绿	Sodagreen
+宇宙人	Cosmos People
+康士坦的變化球	康士坦的变化球	KoZoRo
+理想混蛋	Bestards
+甜約翰	甜约翰	Sweet John
+怕胖團	怕胖团	PAPUN BAND
+透明雜誌	透明杂志	Touming Magazine
+大港開唱	大港开唱	Megaport Festival	Megaport
+浪人祭	Vagabond Festival

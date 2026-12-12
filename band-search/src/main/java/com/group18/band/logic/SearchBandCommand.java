@@ -7,8 +7,16 @@ import com.group18.band.model.ParsedQuery;
 import com.group18.band.model.RankedPage;
 import com.group18.band.model.ScoreDetail;
 import com.group18.band.model.SearchResult;
+import com.group18.band.query.EventDates;
+import com.group18.band.query.IntentRanker;
+import com.group18.band.query.PageSignals;
+import com.group18.band.query.QueryIntent;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
+import com.group18.band.query.SearchIntent;
+import com.group18.band.query.SynonymTable;
+import com.group18.band.query.WeightTable;
+import com.group18.band.rank.PageScorer;
 import com.group18.band.rank.RankingService;
 import com.group18.band.rank.WebNode;
 import com.group18.band.rank.WebTree;
@@ -18,7 +26,10 @@ import com.group18.band.related.Topic;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +42,10 @@ import java.util.regex.Pattern;
  * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → RankHeap 取前 K 名。負責人：A
  *
  * <p>流程見 docs/plan/01-architecture.md §4.1。單一種子讀取失敗不會讓整個搜尋失敗，只會計入 warnings。
+ *
+ * <p>排名前會先判斷查詢意圖與實體（{@link QueryIntent}，例如「落日飛車 演唱會」→ 演出資訊、找落日飛車），
+ * 排名後由 {@link IntentRanker} 調整：講本人的頁面往前、沒提到本人的往後、適合此意圖的網站加權。
+ * 種子網站有命中、但前幾名都不是本人的頁面時，會自動到外部找本人的頁面一起排名（和延伸模式相同）。
  *
  * <p>搜尋一定要有東西可看，而且不顯示「查無結果」。使用者的關鍵字在種子網站完全沒命中時，依序嘗試：
  * <ol>
@@ -66,6 +81,10 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             new Keyword("演唱會", 3), new Keyword("曲風", 2), new Keyword("成名曲", 2),
             new Keyword("樂團", 1), new Keyword("音樂祭", 1), new Keyword("售票", 1));
 
+    /** 判斷實體用：權重表內的通用詞（演唱會、曲風…）不算實體。 */
+    private static final WeightTable WEIGHTS = WeightTable.defaults();
+
+    private final IntentRanker intentRanker = new IntentRanker(SynonymTable.defaults());
     private final String query;
     private final int k;
     private final QueryParser parser;
@@ -76,6 +95,13 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     private final List<String> seeds;
     private final RelatedPageFinder relatedFinder;
     private final boolean extended;
+    /** 判斷演唱會日期是不是近期用的「今天」。 */
+    private final LocalDate today;
+    /** 外部搜尋來的頁面（根頁網址）在搜尋引擎結果中的名次。 */
+    private final Map<String, Integer> engineRanks = new HashMap<>();
+
+    /** 台灣時間，判斷演唱會日期用。 */
+    static final ZoneId TAIPEI = ZoneId.of("Asia/Taipei");
 
     /** 基準模式：只用指定網頁（種子）排名。 */
     public SearchBandCommand(String query, int k, QueryParser parser, CrawlService crawlService,
@@ -88,6 +114,15 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     public SearchBandCommand(String query, int k, QueryParser parser, CrawlService crawlService,
                              WebTreeBuilder treeBuilder, RankingService rankingService, Scorer scorer,
                              List<String> seeds, RelatedPageFinder relatedFinder, boolean extended) {
+        this(query, k, parser, crawlService, treeBuilder, rankingService, scorer, seeds, relatedFinder, extended,
+                LocalDate.now(TAIPEI));
+    }
+
+    /** @param today 判斷演唱會日期是不是近期用的日期（測試時固定，結果才可重現） */
+    public SearchBandCommand(String query, int k, QueryParser parser, CrawlService crawlService,
+                             WebTreeBuilder treeBuilder, RankingService rankingService, Scorer scorer,
+                             List<String> seeds, RelatedPageFinder relatedFinder, boolean extended, LocalDate today) {
+        this.today = today;
         this.extended = extended;
         this.query = query;
         this.k = k;
@@ -127,16 +162,37 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             }
         }
 
+        // 3a. 判斷意圖（演唱會／歌曲／曲風）與實體（樂團名等真正要找的對象）
+        QueryIntent intent = QueryIntent.analyze(keywords, WEIGHTS);
+        Topic topic = topicOf(intent.intent());
+
         // 3b. 延伸模式：用這次的查詢到外部搜尋，把找到的頁面也當成種子，和指定網頁一起排名
-        List<String> extraSources = extended ? addSearchedSeeds(keywords, trees) : List.of();
+        List<String> extraSources = new ArrayList<>();
+        if (extended) {
+            extraSources.addAll(addSearchedSeeds(intent, keywords, topic, trees));
+        }
 
-        // 4. 後序計分（含標題加分）、子頁分數打折加回母頁，再用 RankHeap 取前 K 名
-        List<RankedPage> ranked = rankingService.rank(trees,
-                (title, text) -> scorer.score(title, text, keywords), k);
+        // 4. 後序計分（含標題加分）、子頁分數打折加回母頁，再用 RankHeap 取出所有候選
+        //    （先不截斷成 K 名，因為下一步依意圖調整後名次會變）
+        PageScorer pageScorer = (title, text) -> scorer.score(title, text, keywords);
+        List<RankedPage> candidates = rankingService.rank(trees, pageScorer, Math.max(k, trees.size()));
 
-        // 5. 種子網站沒命中：依序到外部找音樂相關 → 演藝相關 → 拆字後的演藝相關頁面
+        // 4b. 種子網站有命中，但前幾名都不是「本人」（例如茄子蛋只在大港開唱頁被提到一次）：自動到外部找本人的頁面
+        if (!extended && !candidates.isEmpty() && !intentRanker.coversEntity(candidates, intent)) {
+            List<String> added = addSearchedSeeds(intent, keywords, topic, trees);
+            if (!added.isEmpty()) {
+                extraSources.addAll(added);
+                candidates = rankingService.rank(trees, pageScorer, Math.max(k, trees.size()));
+            }
+        }
+
+        // 4c. 依意圖與實體調整分數：講本人的頁面往前、沒提到本人的往後、適合此意圖的網站加權、
+        //     搜尋引擎排越前面越可信、找演唱會時近期場次優先，再取前 K 名
+        List<RankedPage> ranked = intentRanker.rerank(candidates, intent, k, pageSignals(trees, intent));
+
+        // 5. 種子網站沒命中：依序到外部找音樂相關（依意圖）→ 演藝相關 → 拆字後的演藝相關頁面
         if (ranked.isEmpty() && !keywords.isEmpty()) {
-            ranked = relatedPages(keywords, Topic.MUSIC, MUSIC_KEYWORDS, 1);
+            ranked = relatedPages(keywords, topic, MUSIC_KEYWORDS, 1);
         }
         if (ranked.isEmpty() && !keywords.isEmpty()) {
             ranked = relatedPages(keywords, Topic.ENTERTAINMENT, ENTERTAINMENT_OR_MUSIC, 1);
@@ -163,41 +219,100 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         if (failedPages > 0) {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
-        return new SearchResult(parsed.raw(), keywords, ranked, warnings, extraSources);
+        return new SearchResult(parsed.raw(), keywords, ranked, warnings, List.copyOf(extraSources));
+    }
+
+    /**
+     * 每棵樹（以根頁網址為鍵）的排名訊號：外部搜尋引擎的名次，以及找演唱會時根頁本身的日期狀態。
+     * 只看根頁：子頁多半是導覽列連到的其他文章，日期和這一頁的活動無關。
+     */
+    Map<String, PageSignals> pageSignals(List<WebTree> trees, QueryIntent intent) {
+        Map<String, PageSignals> signals = new HashMap<>();
+        for (WebTree tree : trees) {
+            if (tree.root() == null) {
+                continue;
+            }
+            String url = tree.root().getUrl();
+            Integer engineRank = engineRanks.get(url);
+            EventDates.Freshness freshness = intent.intent() == SearchIntent.LIVE
+                    ? EventDates.assess(tree.root().getTitle() + "\n" + tree.root().getBodyText(), today)
+                    : EventDates.Freshness.NONE;
+            if (engineRank != null || freshness != EventDates.Freshness.NONE) {
+                signals.put(url, new PageSignals(engineRank, freshness));
+            }
+        }
+        return signals;
+    }
+
+    /** 查詢意圖對應的外部搜尋主題。 */
+    static Topic topicOf(SearchIntent intent) {
+        return switch (intent) {
+            case LIVE -> Topic.LIVE;
+            case SONG -> Topic.SONG;
+            case STYLE -> Topic.STYLE;
+            case GENERAL -> Topic.MUSIC;
+        };
     }
 
     /**
      * 計畫書第 3 頁：「或以 Google 搜尋回來的連結作為候選網頁」。用 {@link RelatedPageFinder}
-     * （Tavily 或維基百科）搜尋「關鍵字＋音樂」，把和指定網頁不重複的結果加入 trees，回傳加入的網址。
+     * （Tavily 或維基百科）搜尋「實體＋意圖詞」（例如「茄子蛋」＋「演唱會 售票 演出」），
+     * 把和指定網頁不重複、而且有提到全部實體的結果加入 trees，回傳加入的網址。
      * 外部服務失敗時不加任何頁面，搜尋照常只用指定網頁。
      */
-    private List<String> addSearchedSeeds(List<Keyword> keywords, List<WebTree> trees) {
+    private List<String> addSearchedSeeds(QueryIntent intent, List<Keyword> keywords, Topic topic,
+                                          List<WebTree> trees) {
         if (keywords.isEmpty()) {
             return List.of();
         }
         List<WebTree> found;
         try {
-            found = relatedFinder.find(keywords.stream().map(Keyword::text).toList(), Topic.MUSIC);
+            found = relatedFinder.find(intent.searchTerms(keywords), topic);
         } catch (RuntimeException e) {
+            return List.of();
+        }
+        // 回傳順序就是搜尋引擎的排名（過濾前的名次）
+        for (int i = 0; i < found.size(); i++) {
+            engineRanks.putIfAbsent(found.get(i).root().getUrl(), i + 1);
+        }
+        // 外部搜尋常夾帶只和意圖詞有關的頁面（例如別的樂團的演唱會），沒提到本人的不加入
+        found = found.stream()
+                .filter(tree -> intentRanker.textMentionsAll(tree.root().getTitle(), tree.root().getBodyText(),
+                        intent.entities()))
+                .toList();
+        if (found.isEmpty()) {
             return List.of();
         }
 
         Set<String> known = new HashSet<>();
+        Set<String> knownTitles = new HashSet<>();
         for (String seed : seeds) {
             known.add(urlKey(seed));
         }
         for (WebTree tree : trees) {
             known.add(urlKey(tree.root().getUrl()));
+            knownTitles.add(titleKey(tree.root().getTitle()));
         }
         List<String> added = new ArrayList<>();
         for (WebTree tree : found) {
             String url = tree.root().getUrl();
+            String title = titleKey(tree.root().getTitle());
+            // 網址不同、標題相同多半是同一頁（例如歌曲條目轉址到樂團條目），只留搜尋引擎排較前面的那筆
+            if (!title.isEmpty() && knownTitles.contains(title)) {
+                continue;
+            }
             if (known.add(urlKey(url))) {
                 trees.add(tree);
                 added.add(url);
+                knownTitles.add(title);
             }
         }
         return List.copyOf(added);
+    }
+
+    /** 比對重複用的標題：去掉前後空白、不分大小寫；沒有標題時為空字串。 */
+    private static String titleKey(String title) {
+        return title == null ? "" : title.strip().toLowerCase(Locale.ROOT);
     }
 
     /**
