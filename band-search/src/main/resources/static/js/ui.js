@@ -277,6 +277,11 @@ class ResultsView {
             text: `子頁貢獻 ${formatPoints(children)} 分（${childPercent}%）`,
           }),
         ]),
+        // 計分規則見 docs/plan/golden-cases.md：子頁打五折、每個關鍵字最多算 5 次
+        el('p', {
+          className: 'breakdown__note',
+          text: '子頁分數以一半計入總分；每個關鍵字最多算 5 次，命中次數顯示實際出現次數。',
+        }),
       ];
     if (total > 0) {
       summary[0].children[0].style.width = `${ownPercent}%`;

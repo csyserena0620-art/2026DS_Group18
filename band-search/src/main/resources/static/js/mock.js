@@ -1,6 +1,9 @@
 /**
- * 假後端（只在網址帶 ?mock=1 時由 viewControl 載入）。資料格式照 01-architecture.md §7。
+ * 假後端（只在網址帶 ?mock=1 時由 viewControl 載入）。資料格式照 01-architecture.md §7；
+ * 權重與分數照 golden-cases.md 的新規則：權重表以外的詞（樂團名）權重 3、標題含樂團名加 2 × 3、
+ * 每個關鍵字最多算 5 次、總分 = 自身 + 0.5 × 子頁總分。
  * 用特定查詢重現各種畫面狀態：
+ *   - 只有空白              → 400 INVALID_QUERY「請輸入關鍵字」（與 QueryParser 相同）
  *   - 查詢含「查無」        → 沒命中，改列相關的音樂推薦結果（不顯示查無提示）
  *   - 查詢含「離線」        → 所有來源都讀不到（空結果）
  *   - 查詢含「錯誤」        → 500 伺服器錯誤
@@ -19,37 +22,37 @@ const SAMPLE_RESULTS = [
     rank: 1,
     url: 'https://zh.wikipedia.org/zh-tw/落日飛車',
     title: '落日飛車 - 維基百科',
-    totalScore: 25.0,
-    ownScore: 5.0,
+    totalScore: 21.0,     // 15 + 0.5 × 12
+    ownScore: 15.0,       // 演唱會 1×3 + 落日飛車 2×3 + 標題含落日飛車 2×3
     hits: { '演唱會': 6, '落日飛車': 7 },
-    topChildren: [{ url: 'https://zh.wikipedia.org/zh-tw/xxx', title: '某子頁', totalScore: 11.0 }],
+    topChildren: [{ url: 'https://zh.wikipedia.org/zh-tw/xxx', title: '某子頁', totalScore: 12.0 }],
   },
   {
     rank: 2,
     url: 'https://blow.streetvoice.com/',
     title: 'Blow 吹音樂 - 獨立音樂大小事',
-    totalScore: 18.0,
+    totalScore: 13.5,     // 3 + 0.5 × (9 + 6 + 3 + 3)
     ownScore: 3.0,
     hits: { '演唱會': 4, '落日飛車': 3 },
     topChildren: [
-      { url: 'https://streetvoice.com/a/', title: '子頁 A', totalScore: 7.0 },
-      { url: 'https://streetvoice.com/b/', title: '子頁 B', totalScore: 5.0 },
-      { url: 'https://streetvoice.com/c/', title: '子頁 C', totalScore: 2.0 },
-      { url: 'https://streetvoice.com/d/', title: '第 4 個子頁（前端應該不顯示）', totalScore: 1.0 },
+      { url: 'https://streetvoice.com/a/', title: '子頁 A', totalScore: 9.0 },
+      { url: 'https://streetvoice.com/b/', title: '子頁 B', totalScore: 6.0 },
+      { url: 'https://streetvoice.com/c/', title: '子頁 C', totalScore: 3.0 },
+      { url: 'https://streetvoice.com/d/', title: '第 4 個子頁（前端應該不顯示）', totalScore: 3.0 },
     ],
   },
   {
     rank: 3,
     url: 'https://example.com/a-very-long-path/that-should-wrap-on-mobile-screens/without-breaking-layout?x=1',
     title: '<img src=x onerror=alert(1)> 標題含 HTML 也只會顯示成文字',
-    totalScore: 3.0,
+    totalScore: 4.5,      // 3 + 0.5 × 3
     ownScore: 3.0,
     hits: { '演唱會': 1 },
-    topChildren: [{ url: 'javascript:alert(1)', title: '非 http 網址（不應變成連結）', totalScore: 1.0 }],
+    topChildren: [{ url: 'javascript:alert(1)', title: '非 http 網址（不應變成連結）', totalScore: 3.0 }],
   },
 ];
 
-const SAMPLE_KEYWORDS = [{ text: '演唱會', weight: 3 }, { text: '落日飛車', weight: 1 }];
+const SAMPLE_KEYWORDS = [{ text: '演唱會', weight: 3 }, { text: '落日飛車', weight: 3 }];
 
 /** 模擬 GET /api/search，回傳 { status, body }。 */
 export async function search(q, k, extended = false) {
@@ -57,7 +60,7 @@ export async function search(q, k, extended = false) {
   const query = String(q ?? '');
 
   if (query.trim() === '') {
-    return { status: 400, body: { error: 'INVALID_QUERY', message: '查詢不可為空白' } };
+    return { status: 400, body: { error: 'INVALID_QUERY', message: '請輸入關鍵字' } };
   }
   if (query.includes('錯誤')) {
     return { status: 500, body: { error: 'INTERNAL', message: '模擬伺服器錯誤' } };
@@ -70,7 +73,7 @@ export async function search(q, k, extended = false) {
       status: 200,
       body: {
         query,
-        keywords: [{ text: query.trim(), weight: 1 }],
+        keywords: [{ text: query.trim(), weight: 3 }],
         results: SAMPLE_RESULTS.slice(0, Math.max(0, Number(k) || 10)),
         warnings: [],
       },
@@ -96,8 +99,8 @@ const EXTENDED_RESULT = {
   rank: 1,
   url: 'https://zh.wikipedia.org/wiki/示範：網路搜尋找到的頁面',
   title: '示範：延伸搜尋找到的頁面',
-  totalScore: 30.0,
-  ownScore: 30.0,
+  totalScore: 27.0,     // 落日飛車 min(6, 5)×3 + 演唱會 4×3，沒有子頁
+  ownScore: 27.0,
   hits: { '落日飛車': 6, '演唱會': 4 },
   topChildren: [],
 };
