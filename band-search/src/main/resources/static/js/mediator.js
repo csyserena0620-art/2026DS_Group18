@@ -13,6 +13,7 @@ export const Events = Object.freeze({
   RECOMMEND_RESULT: 'recommend:result',
   RECOMMEND_APPLY: 'recommend:apply',
   SUGGESTION_APPLY: 'suggestion:apply',
+  PICK_APPLY: 'pick:apply',
 });
 
 class Mediator {
@@ -37,10 +38,12 @@ class Mediator {
         break;
       case Events.SEARCH_RESULT:
         this.#get('results')?.showResult(payload);
+        this.#get('results')?.reveal();   // 載入中時頁面還不夠長，有結果後再捲一次才到得了
         this.#get('searchForm')?.setBusy(false);
         break;
       case Events.SEARCH_ERROR:
         this.#get('results')?.showError(payload);
+        this.#get('results')?.reveal();
         this.#get('searchForm')?.setBusy(false);
         break;
       case Events.EXPLORE_SUBMIT:
@@ -52,10 +55,13 @@ class Mediator {
       case Events.RECOMMEND_APPLY:
         // payload：{ query }。把建議查詢填入搜尋框並執行搜尋（搜尋框自己會發出 search:submit）
         this.#get('searchForm')?.setQueryAndSubmit(payload.query);
-        this.#get('results')?.reveal();
         break;
       case Events.SUGGESTION_APPLY:
         // payload：{ query }。使用者點了「你是不是要找：…」，用建議的查詢重新搜尋
+        this.#get('searchForm')?.setQueryAndSubmit(payload.query);
+        break;
+      case Events.PICK_APPLY:
+        // payload：{ query }。使用者點了舞台道具（今日樂團、隨機查詢）
         this.#get('searchForm')?.setQueryAndSubmit(payload.query);
         break;
       default:
@@ -68,6 +74,7 @@ class Mediator {
     const token = ++this.#searchToken;
     this.#get('searchForm')?.setBusy(true);
     this.#get('results')?.showLoading(q);
+    this.#get('results')?.reveal();   // 結果在下層音箱裡，第一個畫面看不到，所以捲過去
     try {
       const result = await this.#get('viewControl').search(q, k, extended);
       if (token === this.#searchToken) this.notify('viewControl', Events.SEARCH_RESULT, result);

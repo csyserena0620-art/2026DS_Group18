@@ -3,250 +3,372 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>樂團資訊搜尋引擎</title>
+  <title>BANDSEEK：搖滾搜尋引擎</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23171310'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23c8321f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23f4dfae'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/ui.js"></script>
 </head>
 <body>
-  <p class="topbar">★ 15 個指定網站 · 關鍵字加權排序 · 延伸搜尋可再上網找更多 ★</p>
-  <header class="masthead">
-    <div class="masthead__inner">
-      <div class="brand">
-        <svg class="brand__mark" viewBox="0 0 24 30" aria-hidden="true" focusable="false">
-          <path d="M12 1C5.9 1 1 5.6 1 11.6 1 19.4 12 29 12 29s11-9.6 11-17.4C23 5.6 18.1 1 12 1Z" fill="currentColor"/>
-          <circle cx="12" cy="11.5" r="4.6" fill="#2b2824"/>
-        </svg>
-        <p class="brand__text">
-          <span class="brand__name">BAND SEARCH</span>
-          <span class="brand__tag">樂團資訊搜尋引擎</span>
-        </p>
-      </div>
-      <span class="onair" aria-hidden="true"><i></i>ON AIR</span>
-      <!-- 裝飾用圖示（不是按鈕）：音量表、訊號、下一首 -->
-      <span class="masthead__icons" aria-hidden="true">
-        <svg class="vu" viewBox="0 0 70 40"><rect x="1" y="1" width="68" height="38" rx="2" fill="#e9ddc2" stroke="#b8925a" stroke-width="2"/><path d="M12 30a24 24 0 0 1 46 0" fill="none" stroke="#6b5a44" stroke-width="1.5"/><path d="M44 12a24 24 0 0 1 14 18" fill="none" stroke="#b5523e" stroke-width="2.5"/><path d="M35 33 47 13" stroke="#2b2824" stroke-width="2" stroke-linecap="round"/></svg>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8 8.5a5 5 0 0 0 0 7M16 8.5a5 5 0 0 1 0 7M5.2 5.8a9 9 0 0 0 0 12.4M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M5 5v14l11-7Z" fill="currentColor"/><rect x="17" y="5" width="2.6" height="14" fill="currentColor"/></svg>
-      </span>
-      <span id="mock-badge" class="badge badge--mock" hidden>MOCK 模式</span>
-    </div>
-  </header>
+  <!--
+    舞台背景（純裝飾、固定在視窗上）：木牆、燈架、聚光燈、海報、麥克風架、音箱。
+    座標以 1210 × 628 的畫面為基準，左側圖靠左下、右側圖靠右下，燈光靠上。
+  -->
+  <div class="scene" aria-hidden="true">
+    <div class="scene__floor"></div>
 
-  <div class="hero">
-    <div class="container hero__text">
-      <h1 lang="en">Every band has a story.</h1>
-      <p class="hero__sub">找演出、認識代表作、了解曲風：輸入樂團名稱與想找的資訊。</p>
+    <svg class="scene__side scene__side--left" viewBox="0 0 330 628" focusable="false">
+      <defs>
+        <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".6"/></filter>
+        <filter id="worn" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".09 .13" numOctaves="4" seed="4" result="n"/>
+          <feColorMatrix in="n" values="0 0 0 0 .16  0 0 0 0 .1  0 0 0 0 .06  0 0 0 2.6 -1.15" result="stain"/>
+          <feComposite in="stain" in2="SourceAlpha" operator="in" result="s"/>
+          <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge>
+        </filter>
+        <linearGradient id="chrome" x1="0" x2="1"><stop stop-color="#3b3733"/><stop offset=".35" stop-color="#d8cfc2"/><stop offset=".6" stop-color="#7d756c"/><stop offset="1" stop-color="#2a2724"/></linearGradient>
+        <radialGradient id="mic" cx=".35" cy=".3"><stop stop-color="#efe8dc"/><stop offset=".5" stop-color="#8f877c"/><stop offset="1" stop-color="#35312d"/></radialGradient>
+        <pattern id="mesh" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H3.2M0 0V3.2" stroke="#1d1a17" stroke-width="1"/></pattern>
+        <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#1b1815"/><path d="M0 1H2M2 3H4" stroke="#36302a" stroke-width="1"/></pattern>
+        <g id="guitar">
+          <path d="M0-4c-9 0-12 6-11 12 1 5-5 6-6 13-1 9 7 14 17 14s18-5 17-14c-1-7-7-8-6-13 1-6-2-12-11-12Z"/>
+          <path d="M-2.4-62h4.8V0h-4.8ZM-4.5-74l8-2 1.5 14h-9Z"/>
+        </g>
+        <g id="player">
+          <circle cy="-49" r="7"/><path d="M-8-50c-1-10 17-10 16 0l2 11H-10Z"/>
+          <path d="M-11-38Q0-44 11-38L14-12 9-10 8 0 11 36H3L0 8-4 36h-8L-8 0-9-10-14-12Z"/>
+        </g>
+      </defs>
+
+      <!-- 海報 -->
+      <g filter="url(#soft)">
+        <g filter="url(#worn)" transform="rotate(2 30 165)">
+          <rect x="-6" y="112" width="68" height="112" fill="#8e2f20"/>
+          <g fill="#eac98d" class="poster-type" text-anchor="middle"><text x="29" y="132" font-size="15">BREWERY</text><text x="29" y="149" font-size="17">GARAGE</text><text x="29" y="208" font-size="8">AMPS · NOISE</text><text x="29" y="218" font-size="6">DOORS OPEN AT EIGHT</text></g>
+          <use href="#guitar" transform="translate(22 182) rotate(38) scale(.62)" fill="#1f130d"/>
+        </g>
+        <g filter="url(#worn)" transform="rotate(-1 115 148)">
+          <rect x="79" y="96" width="74" height="104" fill="#b99c69"/>
+          <g fill="#2a1c12" class="poster-type" text-anchor="middle"><text x="116" y="113" font-size="14">LIVE AT THE</text><text x="116" y="130" font-size="18">GARAGE</text><text x="116" y="190" font-size="7">ONE NIGHT · THREE BANDS</text></g>
+          <path d="M86 178V158l14-8 8 6 9-14 10 12 10-5 10 9v20Z" fill="#4a3220"/>
+        </g>
+        <g filter="url(#worn)" transform="rotate(3 28 302)">
+          <rect x="-8" y="246" width="66" height="114" fill="#2b241c"/>
+          <g fill="#d9b878" class="poster-type" text-anchor="middle"><text x="25" y="265" font-size="14">AMPLIFIED</text><text x="25" y="340" font-size="11">ROCK &amp; FOLK</text><text x="25" y="351" font-size="6.5">ALL NIGHT SESSION</text></g>
+          <g fill="#a07b45" transform="translate(0 305) scale(.72)"><use href="#player" x="12"/><use href="#player" x="35" y="-5"/><use href="#player" x="58"/></g>
+        </g>
+      </g>
+
+      <!-- 貼紙 -->
+      <g class="poster-type" text-anchor="middle" filter="url(#soft)">
+        <g transform="translate(193 178) rotate(-8)"><rect x="-15" y="-20" width="30" height="40" rx="4" fill="#26211b" stroke="#c9ad79"/><text y="-3" font-size="9" fill="#e8d1a0">STOMP</text><text y="9" font-size="9" fill="#e8d1a0">BOX</text></g>
+        <g transform="translate(232 188) rotate(5)"><rect x="-21" y="-10" width="42" height="20" rx="2" fill="#8f2c1f"/><text y="4" font-size="10" fill="#f0d7a8">AMP IT UP</text></g>
+        <g transform="translate(305 164)" fill="none" stroke="#b79a69"><circle r="17"/><circle r="13.5" stroke-dasharray="2 2"/><text y="3" font-size="8" fill="#b79a69" stroke="none">BANDS</text></g>
+        <g transform="translate(198 400) rotate(-9)"><rect x="-13" y="-15" width="26" height="30" rx="3" fill="#345047"/><text y="3" font-size="9" fill="#e6cd98">LOUD</text></g>
+        <g transform="translate(252 404) rotate(4)"><path d="M-18-8 0-15 18-8 14 10 0 15-14 10Z" fill="#3a3630" stroke="#b9a27a"/><text y="3" font-size="9" fill="#e6d5ad">VINYL</text></g>
+        <g transform="translate(179 447)"><path d="m0-19 5 7 9-4 0 9 8 4-6 7 3 9-10 1-5 8-7-6-9 4-2-9-8-5 6-7-3-9 10-1Z" fill="#9b3324"/><text y="3" font-size="8" fill="#f4dcae">ENCORE</text></g>
+        <g transform="translate(265 444) rotate(-6)"><rect x="-24" y="-12" width="48" height="24" rx="2" fill="#c6ab78"/><text y="4" font-size="11" fill="#2a1d13">AMPLIFIED</text></g>
+      </g>
+
+      <!-- 軟木佈告欄與歌單 -->
+      <g filter="url(#soft)">
+        <rect x="126" y="213" width="156" height="152" fill="#6f4a2b"/>
+        <rect x="131" y="218" width="146" height="142" fill="#a3774a" filter="url(#worn)"/>
+      </g>
+      <g filter="url(#soft)" fill="#e6dac1">
+        <g transform="rotate(-5 134 264)"><rect x="110" y="229" width="48" height="71"/><text x="134" y="242" class="poster-type" font-size="9" text-anchor="middle" fill="#2a1d13">SETLIST</text><path d="M117 251h30M117 258h34M117 265h26M117 272h33M117 279h28M117 286h31" stroke="#5b4a39" stroke-width="1.4"/></g>
+        <g transform="rotate(5 140 345)"><rect x="116" y="311" width="48" height="69"/><text x="140" y="324" class="poster-type" font-size="9" text-anchor="middle" fill="#2a1d13">ENCORE</text><path d="M123 333h30M123 340h34M123 347h26M123 354h33M123 361h20" stroke="#5b4a39" stroke-width="1.4"/></g>
+      </g>
+
+      <!-- 左側音箱 -->
+      <g filter="url(#soft)">
+        <rect x="-12" y="401" width="140" height="158" rx="7" fill="#1a1714" stroke="#3a342d" stroke-width="2"/>
+        <rect x="-4" y="409" width="124" height="25" rx="2" fill="#2c2823" stroke="#8d7c60" stroke-width=".8"/>
+        <g fill="#d5c8ae" stroke="#0d0b09"><circle cx="12" cy="421" r="5"/><circle cx="30" cy="421" r="5"/><circle cx="48" cy="421" r="5"/><circle cx="66" cy="421" r="5"/><circle cx="84" cy="421" r="5"/></g><circle cx="106" cy="421" r="3.4" fill="#e2472c"/>
+        <rect x="-4" y="439" width="124" height="112" fill="url(#weave)" stroke="#8d7c60" stroke-width="1.2"/>
+        <text x="6" y="466" font-family="'Brush Script MT','Segoe Script',cursive" font-size="22" fill="#e9dfca" transform="rotate(-5 6 466)">Bandseek</text>
+      </g>
+
+      <!-- 麥克風架 -->
+      <path d="M72 208C40 240 62 330 80 400S70 560 30 590" fill="none" stroke="#0c0a09" stroke-width="3.2"/>
+      <ellipse cx="98" cy="581" rx="42" ry="9" fill="#12100e" stroke="#3d3833"/>
+      <rect x="95.5" y="215" width="5" height="364" fill="url(#chrome)"/><rect x="93" y="330" width="10" height="32" rx="2" fill="#1c1916"/>
+      <g transform="translate(98 208) rotate(-38)">
+        <path d="M-40-5 28-9V9L-40 5Z" fill="#24201c"/><path d="M-40-4 28-7V-3L-40-1Z" fill="#5c554c"/>
+        <rect x="26" y="-11" width="6" height="22" rx="2" fill="#a89d8c"/>
+        <ellipse cx="46" rx="17" ry="15" fill="url(#mic)"/><ellipse cx="46" rx="17" ry="15" fill="url(#mesh)" opacity=".75"/>
+      </g>
+
+      <!-- 效果器踏板 -->
+      <g filter="url(#soft)">
+        <path d="M128 586 278 560l14 30-154 30Z" fill="#171411" stroke="#3a342d"/>
+        <path d="M140 566 0 600" stroke="#0c0a09" stroke-width="3.4" fill="none"/>
+        <g stroke="#0c0a09">
+          <path d="m149 585 23-4 7 18-24 5Z" fill="#b93a28"/><path d="m177 580 22-4 8 18-23 5Z" fill="#c99a37"/><path d="m204 575 21-4 8 18-22 5Z" fill="#4f8250"/><path d="m230 570 20-3 9 17-22 5Z" fill="#4a64a0"/>
+          <path d="m239 556 32-9 12 22-31 7Z" fill="#3c3730"/>
+        </g>
+        <g fill="#ddd2bf" stroke="#2a241e"><circle cx="166" cy="596" r="3.4"/><circle cx="194" cy="591" r="3.4"/><circle cx="221" cy="586" r="3.4"/><circle cx="247" cy="581" r="3.4"/></g>
+        <g class="poster-type" font-size="11" text-anchor="middle" fill="#ffe9cf" transform="rotate(-9 185 560)">
+          <rect x="136" y="552" width="44" height="18" rx="2" fill="#c3291a" stroke="#4d120b"/><text x="158" y="565">ON AIR</text>
+          <rect x="185" y="552" width="36" height="18" rx="2" fill="#c3291a" stroke="#4d120b"/><text x="203" y="565">LIVE</text>
+        </g>
+      </g>
+    </svg>
+
+    <svg class="scene__side scene__side--right" viewBox="880 0 330 628" focusable="false">
+      <g filter="url(#soft)">
+        <g filter="url(#worn)" transform="rotate(2 1184 270)">
+          <rect x="1140" y="180" width="80" height="176" fill="#54402a"/>
+          <g fill="#d8bd86" class="poster-type" text-anchor="middle"><text x="1176" y="222" font-size="17">DESERT</text><text x="1176" y="241" font-size="17">EMPIRE</text><text x="1176" y="322" font-size="7">FUZZ · DUST · REVERB</text></g>
+          <path d="M1144 304 1166 264l12 18 14-30 24 52Z" fill="#2a1c11"/><circle cx="1166" cy="256" r="8" fill="#b98a45"/>
+        </g>
+        <g filter="url(#worn)" transform="rotate(-5 972 248)">
+          <rect x="920" y="178" width="102" height="140" fill="#7c2a1d"/><rect x="920" y="214" width="102" height="62" fill="#b3492a"/>
+          <g fill="#f0cf94" class="poster-type" text-anchor="middle"><text x="971" y="199" font-size="21">ROCK STEEL</text><text x="971" y="210" font-size="7.5">THUNDER &amp; BACKBEAT</text><text x="971" y="293" font-size="17">GARAGE TOUR</text><text x="971" y="304" font-size="7">FIVE CITIES · FIVE NIGHTS</text><text x="971" y="313" font-size="6">BRING YOUR EARPLUGS</text></g>
+          <g fill="#1c110b" transform="translate(0 252) scale(1 .62)"><use href="#player" x="938"/><use href="#player" x="955" y="-5"/><use href="#player" x="972" y="4"/><use href="#player" x="989" y="-5"/><use href="#player" x="1006"/></g>
+        </g>
+        <g filter="url(#worn)" transform="rotate(2 1080 202)">
+          <rect x="1031" y="127" width="98" height="148" fill="#33291e"/><rect x="1036" y="156" width="88" height="80" fill="#9c3a22"/>
+          <g fill="#efcf92" class="poster-type" text-anchor="middle"><text x="1080" y="150" font-size="23">ROCKFEST</text><text x="1080" y="254" font-size="17">GUITAR STAGE</text><text x="1080" y="266" font-size="7">PLUG IN · TURN UP · ROLL ON</text></g>
+          <g transform="translate(1080 204)"><use href="#player" fill="#17100b" transform="scale(.86)"/><use href="#guitar" transform="translate(-4 -10) rotate(58) scale(.48)" fill="#e0a752"/></g>
+        </g>
+        <g transform="translate(956 352) rotate(-5)" class="poster-type" text-anchor="middle"><rect x="-19" y="-15" width="38" height="30" rx="3" fill="#b59250"/><text y="-1" font-size="9" fill="#23170e">WARNING</text><text y="10" font-size="9" fill="#23170e">LOUD</text></g>
+      </g>
+
+      <!-- 飛行箱：上層放錄音帶、下層放售票網站 -->
+      <g filter="url(#soft)">
+        <path d="M1150 306h14l12 8v72h-26Z" fill="#191613"/>
+        <rect x="994" y="305" width="162" height="82" rx="4" fill="#24201c" stroke="#8c8378" stroke-width="2.5"/>
+        <path d="M1150 390h14l20 10v142l-22 18Z" fill="#171411" stroke="#8c8378"/>
+        <rect x="963" y="386" width="192" height="166" rx="4" fill="#23201c" stroke="#a0968a" stroke-width="3.5"/>
+        <rect x="972" y="396" width="174" height="33" fill="#191613" stroke="#4b443b"/>
+        <g stroke="#0d0b09"><rect x="982" y="402" width="24" height="18" rx="1" fill="#eebf66"/><rect x="1011" y="402" width="24" height="18" rx="1" fill="#eebf66"/></g>
+        <path d="M994 418 1001 406M1023 418 1017 406" stroke="#3a1c0c" stroke-width="1.3"/>
+        <g fill="#c6b899" stroke="#0d0b09"><circle cx="1050" cy="411" r="5"/><circle cx="1067" cy="411" r="5"/><circle cx="1084" cy="411" r="5"/><circle cx="1101" cy="411" r="5"/><circle cx="1118" cy="411" r="5"/></g><circle cx="1135" cy="411" r="3" fill="#e2472c"/>
+        <g fill="#b9afa1" stroke="#3b352e"><path d="M961 384h18l-18 18ZM1157 384h-18l18 18ZM961 554h18l-18-18ZM1157 554h-18l18-18ZM992 303h13l-13 13ZM1158 303h-13l13 13Z"/><rect x="1165" y="452" width="12" height="32" rx="2"/></g>
+        <g fill="#0f0d0b" stroke="#6a6258"><circle cx="984" cy="565" r="9"/><circle cx="1138" cy="565" r="9"/><circle cx="1170" cy="557" r="8"/></g>
+      </g>
+      <!-- 導線 -->
+      <g fill="none" stroke="#0d0b09" stroke-width="3.4"><ellipse cx="1082" cy="603" rx="52" ry="13"/><ellipse cx="1082" cy="601" rx="43" ry="10"/><ellipse cx="1084" cy="599" rx="34" ry="7"/><path d="M1134 604c30 8 50 2 80-12M900 606c30-12 50 8 76-6M1030 604l-28 12"/></g>
+      <g stroke="#c8b892" stroke-width="3" stroke-linecap="round"><path d="m976 600 14-5M1002 616l-13 5"/></g>
+    </svg>
+
+    <div class="scene__truss"></div>
+
+    <svg class="scene__lights scene__lights--left" viewBox="0 0 420 420" focusable="false">
+      <defs>
+        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd58a" stop-opacity=".9"/><stop offset=".45" stop-color="#ffc06a" stop-opacity=".34"/><stop offset="1" stop-color="#ffab4a" stop-opacity="0"/></linearGradient>
+        <radialGradient id="lens"><stop stop-color="#fffbe8"/><stop offset=".45" stop-color="#ffe09a"/><stop offset="1" stop-color="#d98a2e"/></radialGradient>
+        <radialGradient id="halo"><stop stop-color="#ffdc93" stop-opacity=".85"/><stop offset=".3" stop-color="#ffb957" stop-opacity=".3"/><stop offset="1" stop-color="#ff9f3a" stop-opacity="0"/></radialGradient>
+        <filter id="blur" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+        <!-- 燈頭：原點在鏡片中心，朝正下方；旋轉後對準舞台 -->
+        <g id="lamp">
+          <path d="M-13-32Q-13-47 0-47T13-32L18-5H-18Z" fill="#171411" stroke="#4d453b"/>
+          <path d="M-11-34H11M-13-27H13M-14-20H14" stroke="#3b342c" stroke-width="1.5"/>
+          <path d="M-18-5-25 5-18 9ZM18-5 25 5 18 9ZM-16 7-13 16H13L16 7Z" fill="#0f0d0b" stroke="#51483d" stroke-width=".8"/>
+          <ellipse rx="18" ry="11" fill="#0f0d0b"/><ellipse rx="15.5" ry="9" fill="url(#lens)"/>
+        </g>
+        <g id="lights">
+          <g class="beams" filter="url(#blur)" fill="url(#beam)">
+            <path d="M-12 0H12L90 270H-90Z" transform="translate(236 106) rotate(-32)"/>
+            <path d="M-8 0H8L62 210H-62Z" transform="translate(148 88) rotate(-12)"/>
+            <path d="M-8 0H8L52 190H-52Z" transform="translate(80 88) rotate(10)"/>
+            <path d="M-8 0H8L46 170H-46Z" transform="translate(355 92) rotate(-14)"/>
+          </g>
+          <g fill="none" stroke="#14110e" stroke-width="4"><path d="M88 26V56M140 26V56M222 26V60M346 26V58"/></g>
+          <use href="#lamp" transform="translate(80 88) rotate(22) scale(.86)"/><use href="#lamp" transform="translate(148 87) rotate(-16) scale(.86)"/>
+          <use href="#lamp" transform="translate(240 106) rotate(-32) scale(1.4)"/><use href="#lamp" transform="translate(355 90) rotate(-18) scale(.9)"/>
+          <g fill="url(#halo)"><circle cx="80" cy="88" r="42"/><circle cx="148" cy="87" r="42"/><circle cx="240" cy="106" r="80"/><circle cx="355" cy="90" r="46"/></g>
+        </g>
+      </defs>
+      <use href="#lights"/>
+    </svg>
+    <svg class="scene__lights scene__lights--right" viewBox="0 0 420 420" focusable="false"><use href="#lights"/></svg>
+
+    <div class="scene__vignette"></div>
+    <div class="pass">
+      <div class="pass__card"><span>GROUP</span><strong>18</strong><em>BANDSEEK<br>ARCHIVE</em><small>BACKSTAGE PASS</small></div>
     </div>
   </div>
 
-  <main class="main">
+  <main class="stage">
+    <header class="marquee">
+      <div class="marquee__bulbs" aria-hidden="true"></div>
+      <div class="marquee__face">
+        <h1 class="marquee__name" lang="en">BANDSEEK</h1>
+        <p class="marquee__tag">搖滾樂隊雷達 <span lang="en">• THE ROCK &amp; ROLL SEARCH ENGINE</span></p>
+      </div>
+    </header>
+
     <!--
-      搜尋表單畫成一組平面的爵士鼓：左邊的大中鼓放關鍵字、右邊的中鼓放筆數與按鈕、
-      兩片銅鈸放範例查詢、大鼓放延伸搜尋；背景的鼓組剪影只是裝飾。
-      範例按鈕必須在 form 裡（ui.js 從 form 找 [data-example]）。
+      搜尋表單畫成一台音箱頭：上方金色面板放筆數旋鈕、延伸搜尋與探索開關，
+      下方網布放搜尋框、踏板按鈕、分類膠帶與範例查詢。
+      分類與範例按鈕必須在 form 裡（ui.js 從 form 找 [data-word]、[data-example]）。
     -->
-    <form id="search-form" class="kit" role="search" novalidate>
-      <!-- 裝飾：背景的鼓組剪影（大鼓、中鼓支架、銅鈸架、落地鼓），低對比 -->
-      <svg class="kit__silhouette" viewBox="0 -100 1376 860" aria-hidden="true" focusable="false">
-        <g fill="none" stroke="#424950" stroke-width="12" stroke-linecap="round">
-          <path d="M185 0 250 560M250 560 180 720M250 560 320 720M250 560v170"/>
-          <path d="M1135 40 1080 560M1080 560 1010 720M1080 560 1150 720M1080 560v170"/>
-          <path d="M140 300v320M140 620 80 740M140 620 200 740"/>
-          <path d="M1290 320v300M1290 620 1230 740M1290 620 1350 740"/>
-        </g>
-        <g fill="#252422">
-          <rect x="250" y="300" width="230" height="300" rx="10"/>
-          <rect x="900" y="300" width="230" height="300" rx="10"/>
-        </g>
-        <g fill="#33322f">
-          <ellipse cx="365" cy="300" rx="115" ry="26"/>
-          <ellipse cx="1015" cy="300" rx="115" ry="26"/>
-          <rect x="500" y="-10" width="390" height="330"/>
-        </g>
-        <ellipse cx="695" cy="-10" rx="195" ry="36" fill="#4a4a47"/>
-        <ellipse cx="695" cy="-10" rx="178" ry="27" fill="#2f2e2b"/>
-        <rect x="500" y="290" width="390" height="22" fill="#454542"/>
-        <!-- 後方鼓的調音螺桿與耳片、腳踏鈸的中軸 -->
-        <g fill="#4a4c4e">
-          <rect x="546" y="-22" width="8" height="52" rx="3"/>
-          <rect x="613" y="-28" width="8" height="52" rx="3"/>
-          <rect x="770" y="-28" width="8" height="52" rx="3"/>
-          <rect x="837" y="-22" width="8" height="52" rx="3"/>
-          <rect x="539" y="-28" width="22" height="11" rx="4"/>
-          <rect x="606" y="-34" width="22" height="11" rx="4"/>
-          <rect x="763" y="-34" width="22" height="11" rx="4"/>
-          <rect x="830" y="-28" width="22" height="11" rx="4"/>
-          <rect x="136" y="200" width="10" height="110" rx="3"/>
-          <rect x="124" y="244" width="34" height="18" rx="5"/>
-        </g>
-        <g fill="#55575a">
-          <rect x="652" y="40" width="22" height="100" rx="4"/>
-          <rect x="716" y="40" width="22" height="100" rx="4"/>
-          <rect x="640" y="28" width="46" height="18" rx="5"/>
-          <rect x="704" y="28" width="46" height="18" rx="5"/>
-        </g>
-      </svg>
-      <div class="cymbal cymbal--hihat" aria-hidden="true"></div>
-      <div class="cymbal cymbal--splash" aria-hidden="true"></div>
-
-      <!-- 左側銅鈸：範例查詢，金色字沿著右下緣彎曲（只有字本身可以點） -->
-      <div class="cymbal cymbal--crash">
-        <button type="button" class="cymbal__chip" data-example="落日飛車 演唱會"
-                aria-label="試試看：落日飛車 演唱會">
-          <svg viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path id="arc-crash-in" d="M118.9 252.8 A95 95 0 0 0 262.3 132.5" fill="none"/>
-            <path id="arc-crash-out" d="M93.2 283.4 A135 135 0 0 0 296.9 112.5" fill="none"/>
-            <text class="arc arc--small" fill="currentColor"><textPath href="#arc-crash-in" startOffset="50%" text-anchor="middle">試試看</textPath></text>
-            <text class="arc" fill="currentColor"><textPath href="#arc-crash-out" startOffset="50%" text-anchor="middle">落日飛車 演唱會</textPath></text>
-          </svg>
-        </button>
-      </div>
-
-      <!-- 右側銅鈸：兩個範例接在同一條弧線上，從左緣繞到右緣 -->
-      <div class="cymbal cymbal--ride">
-        <button type="button" class="cymbal__chip" data-example="告五人 成名曲"
-                aria-label="試試看：告五人 成名曲">
-          <svg viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path id="arc-ride" d="M45.9 117.5 A148 148 0 1 0 314.1 117.5" fill="none"/>
-            <path id="arc-ride-in" d="M82.2 159.2 A100 100 0 0 0 162.6 278.5" fill="none"/>
-            <text class="arc arc--small" fill="currentColor"><textPath href="#arc-ride-in" startOffset="6">試試看</textPath></text>
-            <text class="arc arc--ride" fill="currentColor"><textPath href="#arc-ride" startOffset="8">告五人成名曲</textPath></text>
-          </svg>
-        </button>
-        <button type="button" class="cymbal__chip" data-example='"Sunset Rollercoaster" 曲風'
-                aria-label='試試看："Sunset Rollercoaster" 曲風'>
-          <svg viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <text class="arc arc--ride" fill="currentColor"><textPath href="#arc-ride" startOffset="222">"Sunset Rollercoaster" 曲風</textPath></text>
-          </svg>
-        </button>
-      </div>
-
-      <!-- 左中鼓（最大）：關鍵字 -->
-      <div class="drum drum--tom1">
-        <div class="drum__content search__field">
-          <label for="q">關鍵字</label>
-          <div class="search__input">
-            <input id="q" name="q" type="search" autocomplete="off" maxlength="500" aria-describedby="q-hint">
-          </div>
-          <p id="q-hint" class="drum__hint">以空白分開，"..." 視為同一詞組</p>
-        </div>
-      </div>
-
-      <!-- 右中鼓：筆數、搜尋、探索 -->
-      <div class="drum drum--tom2">
-        <div class="drum__content search__controls">
-          <label for="k">顯示筆數</label>
-          <div class="search__row">
-            <select id="k" name="k">
-              <option value="5">5</option>
-              <option value="10" selected>10</option>
-              <option value="20">20</option>
-            </select>
-            <button id="search-button" type="submit" class="btn btn--primary">搜尋</button>
-          </div>
-          <button id="explore-button" type="button" class="btn"
-                  aria-expanded="false" aria-controls="explore-panel">探索</button>
-        </div>
-      </div>
-
-      <!--
-        大鼓前鼓皮：延伸搜尋。上緣的彎曲字就是勾選框的 label，點字即可切換；
-        真正的 checkbox 只在視覺上隱藏，勾選狀態畫在弧線起點的小方框。
-      -->
-      <div class="drum drum--kick">
-        <!-- 裝飾：大鼓前鼓皮上的團名標誌 -->
-        <svg class="kick__logo" viewBox="0 0 240 200" aria-hidden="true" focusable="false">
-          <ellipse cx="120" cy="100" rx="116" ry="96" fill="none" stroke="#c9a45c" stroke-opacity="0.55" stroke-width="2"/>
-          <ellipse cx="120" cy="100" rx="106" ry="87" fill="none" stroke="#c9a45c" stroke-opacity="0.3" stroke-width="1.2" stroke-dasharray="2 5"/>
-          <g transform="translate(120 52)">
-            <path d="M0 26C-10 17-16 9-16 0c0-9 7-15 16-15s16 6 16 15C16 9 10 17 0 26Z" fill="#c9a45c"/>
-            <circle cy="-0.5" r="6.5" fill="#3d3a36"/>
-          </g>
-          <text x="120" y="112" text-anchor="middle" font-family="Oswald, 'Bebas Neue', 'Arial Narrow', sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#e6d2a6">BAND SEARCH</text>
-          <line x1="58" y1="124" x2="182" y2="124" stroke="#c9a45c" stroke-opacity="0.6" stroke-width="1.5"/>
-          <text x="120" y="145" text-anchor="middle" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif" font-size="13" letter-spacing="3" fill="#cbbd9f">樂團資訊搜尋引擎</text>
-          <text x="120" y="168" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="3" fill="#a8997e">★ EST. 2026 ★</text>
+    <form id="search-form" class="amp" role="search" novalidate>
+      <span class="amp__handle" aria-hidden="true"></span>
+      <div class="amp__panel">
+        <span class="jacks" aria-hidden="true"><small>INPUT</small><i></i><i></i></span>
+        <svg class="vu" viewBox="0 0 64 48" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="vu-face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe9b0"/><stop offset="1" stop-color="#f2b24c"/></linearGradient></defs>
+          <g id="vu-body"><rect width="64" height="48" rx="3" fill="#17130f"/><rect x="4" y="4" width="56" height="32" rx="1.5" fill="url(#vu-face)"/><path d="M11 22a30 30 0 0 1 42 0" fill="none" stroke="#3b2413" stroke-width="1.2"/><path d="M41 15.4a30 30 0 0 1 12 6.6" fill="none" stroke="#c22d1a" stroke-width="2.4"/><path d="M13 20l-2-3M20 16l-1.4-3.4M27 14l-.6-3.6M34 13.8l.4-3.6M42 16l1.6-3.4M50 20l2.2-3" stroke="#3b2413"/><text x="32" y="32" text-anchor="middle" font-size="7.5" font-weight="700" fill="#3b2413">VU</text><circle cx="32" cy="41.5" r="2.6" fill="#55493b"/></g>
+          <path class="vu__needle" d="M32 36V13" stroke="#24120a" stroke-width="1.4"/>
         </svg>
-        <input id="extended" name="extended" type="checkbox" class="visually-hidden" aria-describedby="extended-hint">
-        <label for="extended" class="kick__label" title="除了指定的 15 個網站，再用網路搜尋這次的關鍵字，把找到的頁面一起排名（需要網路，結果可能隨時間改變）">
-          <svg viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path id="arc-kick" d="M72.7 72.7 A180 180 0 0 1 327.3 72.7" fill="none"/>
-            <g class="kick__box" transform="translate(74.7 59.8) rotate(-41.8)">
-              <rect x="-9" y="-9" width="18" height="18" rx="3.5"/>
-              <path class="kick__tick" d="M-5 0.5 -1.2 4.2 5.4 -4.2" fill="none"/>
-            </g>
-            <text class="arc arc--kick" fill="currentColor"><textPath href="#arc-kick" startOffset="24">延伸搜尋 除了指定的 15 個網站…</textPath></text>
-          </svg>
-          <span class="visually-hidden">延伸搜尋</span>
-        </label>
-        <span id="extended-hint" class="visually-hidden">除了指定的 15 個網站，再用網路搜尋這次的關鍵字，把找到的頁面一起排名（需要網路，結果可能隨時間改變）</span>
+        <svg class="vu vu--b" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#vu-body"/><path class="vu__needle" d="M32 36V13" stroke="#24120a" stroke-width="1.4"/></svg>
+        <span class="knobs" aria-hidden="true">
+          <span class="knob" style="--turn:-40deg"><i></i>VOLUME</span>
+          <span class="knob" style="--turn:20deg"><i></i>GAIN</span>
+          <span class="knob" style="--turn:-75deg"><i></i>BASS</span>
+          <span class="knob" style="--turn:55deg"><i></i>REVERB</span>
+        </span>
+        <!-- 筆數旋鈕：透明的原生 select 蓋在旋鈕上，旋鈕角度與「筆數 10」由 CSS 依選項顯示 -->
+        <span class="knob knob--k">
+          <i aria-hidden="true"></i>
+          <label for="k">筆數</label>
+          <select id="k" name="k" title="顯示筆數">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+          </select>
+        </span>
+        <span class="rocker">
+          <input id="extended" name="extended" type="checkbox" aria-describedby="extended-hint">
+          <label for="extended" title="除了指定的 15 個網站，再用網路搜尋這次的關鍵字，把找到的頁面一起排名（需要網路，結果可能隨時間改變）"><i aria-hidden="true"></i>延伸搜尋</label>
+          <span id="extended-hint" class="visually-hidden">除了指定的 15 個網站，再用網路搜尋這次的關鍵字，把找到的頁面一起排名（需要網路，結果可能隨時間改變）</span>
+        </span>
+        <button id="explore-button" type="button" class="rocker rocker--button" title="不知道該搜什麼？回答幾個問題"
+                aria-expanded="false" aria-controls="explore-panel"><i aria-hidden="true"></i>探索</button>
+      </div>
+
+      <div class="amp__grille">
+        <div class="amp__row">
+          <div class="field-lit">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></g></svg>
+            <div class="field-lit__text">
+              <label for="q" class="visually-hidden">關鍵字</label>
+              <input id="q" name="q" type="search" autocomplete="off" maxlength="500" aria-describedby="q-hint"
+                     placeholder="搜尋樂團、演唱會、曲風、音樂祭…">
+              <p id="q-hint">以空白分開，"..." 視為同一詞組</p>
+            </div>
+          </div>
+          <div class="stomp">
+            <span class="stomp__leds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button id="search-button" type="submit"><span lang="en">STOMP /<br>SEARCH <svg viewBox="0 0 10 16" aria-hidden="true"><path d="M6 0 0 9h4L3 16l7-10H6Z" fill="currentColor"/></svg></span><i aria-hidden="true"></i><span class="visually-hidden">搜尋</span></button>
+          </div>
+        </div>
+
+        <div class="tapes" role="group" aria-label="把分類關鍵字加到搜尋框">
+          <button type="button" class="tape" data-word="樂團" aria-pressed="false"><span><b lang="en">BANDS</b>樂團</span><svg viewBox="-20 -78 40 116" aria-hidden="true" class="tape__guitar"><use href="#guitar" fill="#b5301e"/></svg></button>
+          <button type="button" class="tape" data-word="演唱會" aria-pressed="false"><span><b lang="en">TOURS</b>演唱會</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 15 12-12 2 2a2 2 0 0 0 3 3l2 2-12 12-2-2a2 2 0 0 0-3-3Z" fill="#d9992b" stroke="#6d4510"/><path d="m11 8 6 6" stroke="#6d4510" stroke-dasharray="2 1.5"/></svg></button>
+          <button type="button" class="tape" data-word="livehouse" aria-pressed="false"><span><b lang="en">VENUES</b>livehouse</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8Z" fill="#c8321f"/><circle cx="12" cy="9" r="3" fill="#f3e6c8"/></svg></button>
+          <button type="button" class="tape" data-word="專輯" aria-pressed="false"><span><b lang="en">VINYL</b>專輯</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#171310"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="#544a3f"/><circle cx="12" cy="12" r="4" fill="#d9992b"/><circle cx="12" cy="12" r="1.2" fill="#171310"/></svg></button>
+          <button type="button" class="tape" data-word="音樂祭" aria-pressed="false"><span><b lang="en">FESTIVALS</b>音樂祭</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2 13h2v9h16v-9h2Z" fill="#c8321f"/><path d="m12 5-3 8v9h6v-9Z" fill="#f3e6c8"/><path d="M12 5V1l5 1.5L12 4" fill="#d9992b" stroke="#6d4510" stroke-width=".7"/></svg></button>
+        </div>
+
+        <p class="trending"><span>試試看：</span>
+          <button type="button" data-example="落日飛車 演唱會">#落日飛車 演唱會</button>
+          <button type="button" data-example="告五人 成名曲">#告五人 成名曲</button>
+          <button type="button" data-example='"Sunset Rollercoaster" 曲風'>#Sunset Rollercoaster 曲風</button>
+        </p>
       </div>
     </form>
 
+    <!-- 下層音箱：探索面板與搜尋結果都在這裡，內容變多時音箱往下長 -->
+    <div class="cab">
+      <div class="cab__grille">
+        <p class="cab__stats"><span>15 個指定網站</span><span>188 組台灣樂團名錄</span><span>關鍵字加權排序</span></p>
+        <p class="notice">演出資訊以主辦單位公告為準。<span id="mock-badge" class="badge" hidden>MOCK 模式</span></p>
 
-    <div class="container">
-      <p class="notice">演出資訊以主辦單位公告為準。</p>
+        <section id="explore-panel" class="explore" hidden aria-labelledby="explore-title">
+          <!-- 裝飾：錄音帶線稿 -->
+          <svg class="explore__cassette" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <rect x="2" y="2" width="116" height="76" rx="8"/>
+              <rect x="14" y="12" width="92" height="36" rx="5"/>
+              <circle cx="40" cy="30" r="9"/>
+              <circle cx="80" cy="30" r="9"/>
+              <path d="M49 30 H71"/>
+              <path d="M30 78 L37 62 H83 L90 78"/>
+            </g>
+            <g fill="currentColor">
+              <circle cx="40" cy="30" r="3"/>
+              <circle cx="80" cy="30" r="3"/>
+              <circle cx="47" cy="70" r="2.5"/>
+              <circle cx="73" cy="70" r="2.5"/>
+            </g>
+          </svg>
+          <h2 id="explore-title">探索：不知道該搜什麼？回答幾個問題</h2>
+          <form id="explore-form" novalidate>
+            <fieldset class="field" data-field="goal">
+              <legend>1. 你想了解什麼？</legend>
+              <div class="choices">
+                <label><input type="radio" name="goal" value="live"> 追蹤展演</label>
+                <label><input type="radio" name="goal" value="works"> 認識代表作</label>
+                <label><input type="radio" name="goal" value="style"> 了解曲風</label>
+              </div>
+              <p class="field__error" hidden>請補答這一題</p>
+            </fieldset>
 
-    <section id="explore-panel" class="explore" hidden aria-labelledby="explore-title">
-      <!-- 裝飾：錄音帶線稿 -->
-      <svg class="explore__cassette" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
-        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-          <rect x="2" y="2" width="116" height="76" rx="8"/>
-          <rect x="14" y="12" width="92" height="36" rx="5"/>
-          <circle cx="40" cy="30" r="9"/>
-          <circle cx="80" cy="30" r="9"/>
-          <path d="M49 30 H71"/>
-          <path d="M30 78 L37 62 H83 L90 78"/>
-        </g>
-        <g fill="currentColor">
-          <circle cx="40" cy="30" r="3"/>
-          <circle cx="80" cy="30" r="3"/>
-          <circle cx="47" cy="70" r="2.5"/>
-          <circle cx="73" cy="70" r="2.5"/>
-        </g>
-      </svg>
-      <h2 id="explore-title">探索：不知道該搜什麼？回答幾個問題</h2>
-      <form id="explore-form" novalidate>
-        <fieldset class="field" data-field="goal">
-          <legend>1. 你想了解什麼？</legend>
-          <div class="choices">
-            <label><input type="radio" name="goal" value="live"> 追蹤展演</label>
-            <label><input type="radio" name="goal" value="works"> 認識代表作</label>
-            <label><input type="radio" name="goal" value="style"> 了解曲風</label>
-          </div>
-          <p class="field__error" hidden>請補答這一題</p>
-        </fieldset>
+            <fieldset class="field" data-field="taiwanOnly" hidden>
+              <legend>2. 只看台灣的演出嗎？</legend>
+              <div class="choices">
+                <label><input type="radio" name="taiwanOnly" value="true"> 是，只看台灣</label>
+                <label><input type="radio" name="taiwanOnly" value="false"> 否，不限地區</label>
+              </div>
+              <p class="field__error" hidden>請補答這一題</p>
+            </fieldset>
 
-        <fieldset class="field" data-field="taiwanOnly" hidden>
-          <legend>2. 只看台灣的演出嗎？</legend>
-          <div class="choices">
-            <label><input type="radio" name="taiwanOnly" value="true"> 是，只看台灣</label>
-            <label><input type="radio" name="taiwanOnly" value="false"> 否，不限地區</label>
-          </div>
-          <p class="field__error" hidden>請補答這一題</p>
-        </fieldset>
+            <div class="field" data-field="genre" hidden>
+              <label for="genre">曲風（選填）</label>
+              <input id="genre" name="genre" type="text" maxlength="50" autocomplete="off" placeholder="例如：dream pop">
+            </div>
 
-        <div class="field" data-field="genre" hidden>
-          <label for="genre">曲風（選填）</label>
-          <input id="genre" name="genre" type="text" maxlength="50" autocomplete="off" placeholder="例如：dream pop">
-        </div>
+            <div class="field" data-field="band">
+              <label for="band">樂團名稱（選填）</label>
+              <input id="band" name="band" type="text" maxlength="50" autocomplete="off" placeholder="例如：落日飛車">
+            </div>
 
-        <div class="field" data-field="band">
-          <label for="band">樂團名稱（選填）</label>
-          <input id="band" name="band" type="text" maxlength="50" autocomplete="off" placeholder="例如：落日飛車">
-        </div>
+            <button type="submit" class="btn btn--primary" id="explore-submit">取得建議</button>
+          </form>
+          <div id="explore-status" class="status" aria-live="polite"></div>
+          <div id="explore-result" class="recommend" hidden></div>
+        </section>
 
-        <button type="submit" class="btn btn--primary" id="explore-submit">取得建議</button>
-      </form>
-      <div id="explore-status" class="status" aria-live="polite"></div>
-      <div id="explore-result" class="recommend" hidden></div>
-    </section>
-
-      <div id="warnings"></div>
-      <div id="status" class="status" aria-live="polite"></div>
-      <section id="results" class="results" aria-label="搜尋結果"></section>
-
+        <div id="warnings"></div>
+        <div id="status" class="status" aria-live="polite"></div>
+        <section id="results" class="results" aria-label="搜尋結果"></section>
+      </div>
     </div>
   </main>
+
+  <!-- 舞台兩側可以點的道具：今日樂團、隨機查詢、售票網站 -->
+  <aside id="stage-props" class="props" aria-label="更多探索方式">
+    <button type="button" class="polaroid" data-pick="daily">
+      <svg viewBox="0 0 84 78" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="photo" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8b7358"/><stop offset="1" stop-color="#3a2c20"/></linearGradient></defs>
+        <rect width="84" height="78" fill="url(#photo)"/><path d="M0 62H84V78H0Z" fill="#231911"/><ellipse cx="42" cy="30" rx="36" ry="26" fill="#e9c88e" opacity=".28"/>
+        <g transform="translate(0 56) scale(.86)"><g fill="#17100c"><use href="#player" x="13"/><use href="#player" x="31" y="-5"/><use href="#player" x="67" y="-5"/><use href="#player" x="85"/></g><use href="#player" x="49" y="2" fill="#4e1a12"/></g>
+        <g fill="#d5ab82"><circle cx="11" cy="14" r="3.3"/><circle cx="27" cy="10" r="3.3"/><circle cx="42" cy="16" r="3.3"/><circle cx="58" cy="10" r="3.3"/><circle cx="73" cy="14" r="3.3"/></g>
+      </svg>
+      <span class="polaroid__label" lang="en">BAND OF THE DAY</span>
+      <strong data-daily-name></strong>
+    </button>
+
+    <button type="button" class="cassette" data-pick="surprise">
+      <span class="cassette__label"><b lang="en">MIX #04 · SURPRISE ME</b> 隨機</span>
+      <span class="cassette__window" aria-hidden="true"><i></i><i></i></span>
+    </button>
+
+    <nav class="radar" aria-labelledby="radar-title">
+      <h2 id="radar-title" lang="en">LIVE TOUR RADAR</h2>
+      <ol>
+        <li><a href="https://kktix.com/events?category_id=1" target="_blank" rel="noopener">KKTIX</a></li>
+        <li><a href="https://www.indievox.com/activity/list" target="_blank" rel="noopener">iNDIEVOX</a></li>
+        <li><a href="https://tixcraft.com/activity" target="_blank" rel="noopener">tixCraft 拓元</a></li>
+        <li><a href="https://www.legacy.com.tw/" target="_blank" rel="noopener">Legacy</a></li>
+        <li><a href="https://www.zepp.co.jp/hall/newtaipei/" target="_blank" rel="noopener">Zepp 新北</a></li>
+      </ol>
+    </nav>
+  </aside>
 </body>
 </html>
