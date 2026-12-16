@@ -72,13 +72,15 @@ band-search/
 瀏覽器 ui.js ──Mediator──▶ viewControl.js ──GET /api/search?q=...&k=10──▶ SearchController
   ▶ Facade.search(q, k) ▶ distribute(new SearchBandCommand(...)) ▶ execute():
      1. QueryParser.parse(q)                       → ParsedQuery（OrderedList 排序、去重、套權重）
+          └ QuerySegmenter：沒打空格的詞用 TermTrie 最長匹配切開（落日飛車演唱會 → 落日飛車、演唱會），加引號的不切
      2. CrawlService.getOrCrawlAll(seeds) → List<CrawlResult>（BFS + CrawlQueue，已快取；不同網站同時爬，同一網站一次一頁並保持間隔，
         最多等 band.crawl.search-wait-ms，沒爬完的在背景繼續）
      3. WebTreeBuilder.build(crawlResult)          → 每個種子一棵 WebTree（每次查詢都新建，不共用可變狀態）
-     4. RankingService.rank(trees, text -> scorer.score(text, keywords), k)
+     4. RankingService.score(trees, (title, text) -> scorer.score(title, text, keywords))，再 IntentRanker.rerank(..., k)
           ├ WebTree.postOrderTraverse：先算子節點，再 WebNode.calculateSum()
           ├ 總分為 0 的根頁排除
-          └ RankHeap（容量 K 的 Min-Heap）→ getTopK()
+          ├ 每頁乘上意圖倍數（只看這一頁，不需要先排序）
+          └ RankHeap（容量 K 的 Min-Heap）→ getTopK()，O(R log K)
      5. 組成 SearchResult（含 warnings：讀取失敗的網址數）
      6. SpellingAdvisor.suggest(q)                → suggestedQuery（只提示，不改變上面的結果）
           ├ SpellingCorrector：實體（樂團名等）和已知名稱（別名字典＋band-names.txt）逐一比編輯距離
@@ -263,14 +265,16 @@ public final class WebTreeBuilder {
     WebTree build(CrawlResult result);
 }
 
-public final class RankHeap {            // 內部使用 java.util.PriorityQueue（計畫書指定）
-    RankHeap(int k);
-    void insert(WebNode node);           // 未滿直接加入；已滿且優於堆頂才替換；k ≤ 0 時不保留任何東西
-    List<WebNode> getTopK();             // 依序 poll 後反轉：總分遞減，同分時 url 字典序遞增
+public final class RankHeap<T> {         // 內部使用 java.util.PriorityQueue（計畫書指定）
+    RankHeap(int k, Comparator<? super T> bestFirst);
+    static RankHeap<WebNode> forNodes(int k); // 總分遞減，同分時 url 字典序遞增
+    void insert(T item);                 // 未滿直接加入；已滿且優於堆頂才替換；k ≤ 0 時不保留任何東西
+    List<T> getTopK();                   // 依序 poll 後反轉：名次由前到後
 }
 
 public final class RankingService {
-    List<RankedPage> rank(List<WebTree> trees, Function<String, ScoreDetail> scorer, int k);
+    List<RankedPage> rank(List<WebTree> trees, PageScorer scorer, int k);
+    List<RankedPage> score(List<WebTree> trees, PageScorer scorer); // 只計分不排名，給 IntentRanker 調整後再取前 K 名
 }
 ```
 
@@ -378,5 +382,5 @@ band.search.max-k=50
 ## 9. 已知限制（寫進報告）
 
 - 部分種子網站以 JavaScript 動態載入或阻擋爬蟲，jsoup 拿不到內容；B 會逐一測試並記錄在 `fixtures/README.md`，C 再依此為讀不到的網站存快照或剔除。
-- 只計算字面詞頻，不斷詞、不處理同義詞；長頁面與子頁多的根頁容易高分，因此結果一定要顯示命中詞。
+- 只計算字面詞頻；查詢只在切得出已知名稱或明確詞尾時斷詞，網頁正文不斷詞；長頁面與子頁多的根頁容易高分，因此結果一定要顯示命中詞。
 - 爬取需遵守各網站 robots.txt，維持低頻率（`delay-ms`）。第三方網頁快照僅供課程測試；若 repo 公開，只保留測試必要的頁面。

@@ -35,11 +35,32 @@ public final class RankingService {
         this.capChildren = capChildren;
     }
 
+    /** 計分後以容量 K 的 {@link RankHeap} 取前 K 名。 */
     public List<RankedPage> rank(List<WebTree> trees, PageScorer scorer, int k) {
         if (k <= 0) {
             return List.of();
         }
 
+        RankHeap<WebNode> heap = RankHeap.forNodes(k);
+        scoreRoots(trees, scorer).forEach(heap::insert);
+        List<WebNode> topRoots = heap.getTopK();
+        List<RankedPage> results = new ArrayList<>(topRoots.size());
+        for (WebNode root : topRoots) {
+            results.add(toPage(results.size() + 1, root));
+        }
+        return List.copyOf(results);
+    }
+
+    /**
+     * 只計分、不排名：所有有命中的根頁，依 trees 的順序，rank 一律為 0。
+     * 給還要再調整分數的呼叫端使用（依意圖調整後名次會變，所以等調整完才取前 K 名）。
+     */
+    public List<RankedPage> score(List<WebTree> trees, PageScorer scorer) {
+        return scoreRoots(trees, scorer).stream().map(root -> toPage(0, root)).toList();
+    }
+
+    /** 每棵樹後序計分，回傳總分大於 0 的根頁。 */
+    private List<WebNode> scoreRoots(List<WebTree> trees, PageScorer scorer) {
         Set<String> seedUrls = new HashSet<>();
         if (skipSeedChildren) {
             for (WebTree tree : trees) {
@@ -47,35 +68,32 @@ public final class RankingService {
             }
         }
 
-        RankHeap heap = new RankHeap(k);
+        List<WebNode> roots = new ArrayList<>(trees.size());
         for (WebTree tree : trees) {
             WebNode root = tree.root();
             tree.postOrderTraverse(node ->
                     node.setCountedInParent(node == root || !seedUrls.contains(key(node.getUrl()))));
             tree.applyScores(scorer, childWeight, capChildren);
             if (root.getSum() > 0) {
-                heap.insert(root);
+                roots.add(root);
             }
         }
 
-        List<WebNode> topRoots = heap.getTopK();
-        List<RankedPage> results = new ArrayList<>(topRoots.size());
-        for (int i = 0; i < topRoots.size(); i++) {
-            WebNode root = topRoots.get(i);
-            List<ChildLink> topChildren = root.getChildren().stream()
-                    .filter(WebNode::isCountedInParent)
-                    .filter(child -> child.getSum() > 0)
-                    .sorted(Comparator.comparingDouble(WebNode::getSum)
-                            .reversed()
-                            .thenComparing(WebNode::getUrl))
-                    .limit(3)
-                    .map(child -> new ChildLink(child.getUrl(), child.getTitle(), child.getSum()))
-                    .toList();
+        return roots;
+    }
 
-            results.add(new RankedPage(i + 1, root.getUrl(), root.getTitle(), root.getSum(),
-                    root.getOwnScore(), root.getTotalHits(), topChildren));
-        }
-        return List.copyOf(results);
+    private static RankedPage toPage(int rank, WebNode root) {
+        List<ChildLink> topChildren = root.getChildren().stream()
+                .filter(WebNode::isCountedInParent)
+                .filter(child -> child.getSum() > 0)
+                .sorted(Comparator.comparingDouble(WebNode::getSum)
+                        .reversed()
+                        .thenComparing(WebNode::getUrl))
+                .limit(3)
+                .map(child -> new ChildLink(child.getUrl(), child.getTitle(), child.getSum()))
+                .toList();
+        return new RankedPage(rank, root.getUrl(), root.getTitle(), root.getSum(),
+                root.getOwnScore(), root.getTotalHits(), topChildren);
     }
 
     /** 用來比對是否同一頁的網址；無法正規化（例如測試用的短字串）時直接用原字串比對。 */

@@ -131,6 +131,20 @@ class IntentRankerTest {
     }
 
     @Test
+    void topKIsTakenAfterTheMultiplierSoALowScoringPageAboutTheBandSurvives() {
+        // 原始分數本人排第 3；若先截斷成前 2 名再調整，就會漏掉
+        RankedPage a = page(0, "https://w.test/a", "售票", 20, Map.of("演唱會", 9));
+        RankedPage b = page(0, "https://w.test/b", "售票", 18, Map.of("演唱會", 9));
+        RankedPage band = page(0, "https://w.test/band", "落日飛車", 12, Map.of("落日飛車", 4));
+
+        List<RankedPage> ranked = ranker.rerank(List.of(a, b, band), intent("落日飛車 演唱會"), 2);
+
+        assertThat(ranked).extracting(RankedPage::url).containsExactly("https://w.test/band", "https://w.test/a");
+        assertThat(ranked).extracting(RankedPage::totalScore).containsExactly(18.0, 10.0);
+        assertThat(ranked).extracting(RankedPage::baseScore).containsExactly(12.0, 20.0);
+    }
+
+    @Test
     void textMentionsAllAcceptsAnyNameOfTheBand() {
         List<Keyword> entities = intent("落日飛車 演唱會").entities();
 

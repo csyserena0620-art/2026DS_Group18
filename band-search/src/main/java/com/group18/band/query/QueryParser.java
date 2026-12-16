@@ -16,6 +16,7 @@ public final class QueryParser {
 
     private final WeightTable weights;
     private final SynonymTable synonyms;
+    private final QuerySegmenter segmenter = QuerySegmenter.defaults();
 
     /** 使用預設同義詞表。 */
     public QueryParser(WeightTable weights) {
@@ -29,6 +30,7 @@ public final class QueryParser {
 
     /**
      * 空白分隔；"..."、“...” 內視為一個詞組；先 normalize 再切詞。
+     * 沒打空格的詞由 {@link QuerySegmenter} 切開，例如「落日飛車演唱會」；加了引號的不切。
      * 同義詞換成標準詞後再查權重、去重，例如「音樂類型 曲風」只剩一個關鍵字「曲風」。
      *
      * <p>為了讓任何輸入都能搜尋，格式問題一律寬鬆處理而不報錯：引號未成對時視為在結尾關閉、
@@ -101,29 +103,32 @@ public final class QueryParser {
         return term.substring(0, term.offsetByCodePoints(0, MAX_KEYWORD_LENGTH));
     }
 
-    private static List<String> splitTerms(String query) {
+    private List<String> splitTerms(String query) {
         List<String> terms = new ArrayList<>();
         StringBuilder token = new StringBuilder();
         boolean inQuotes = false;
+        boolean quoted = false;
         for (int i = 0; i < query.length(); i++) {
             char character = query.charAt(i);
             if (character == '"' || character == '“' || character == '”') {
                 inQuotes = !inQuotes;
+                quoted = true;
             } else if (character == ' ' && !inQuotes) {
-                finishTerm(terms, token);
+                finishTerm(terms, token, quoted);
+                quoted = false;
             } else {
                 token.append(character);
             }
         }
         // 引號未成對：視為在結尾關閉，剩下的字當成一個詞組
-        finishTerm(terms, token);
+        finishTerm(terms, token, quoted);
         return terms;
     }
 
-    private static void finishTerm(List<String> terms, StringBuilder token) {
+    private void finishTerm(List<String> terms, StringBuilder token, boolean quoted) {
         String term = token.toString().trim();
         if (!term.isEmpty()) {
-            terms.add(term);
+            terms.addAll(quoted ? List.of(term) : segmenter.split(term));
         }
         token.setLength(0);
     }

@@ -203,11 +203,11 @@ class RankingEvaluationTest {
         List<RankedPage> ranked;
         boolean autoSearch = false;
         if (IntentStep.NAME.equals(rules.name())) {
-            List<RankedPage> all = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords),
-                    Math.max(TOP_K, trees.size()));
+            List<RankedPage> all = ranking.score(trees, (title, body) -> scorer.score(title, body, keywords));
             QueryIntent intent = QueryIntent.analyze(keywords, WeightTable.defaults());
-            autoSearch = !IntentStep.RANKER.coversEntity(all, intent, freshnessSignals(trees, intent));
-            ranked = IntentStep.RANKER.rerank(all, intent, TOP_K, freshnessSignals(trees, intent));
+            Map<String, PageSignals> signals = freshnessSignals(trees, intent);
+            ranked = IntentStep.RANKER.rerank(all, intent, TOP_K, signals);
+            autoSearch = !IntentStep.RANKER.coversEntity(ranked, intent, signals);
         } else {
             ranked = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords), TOP_K);
         }
