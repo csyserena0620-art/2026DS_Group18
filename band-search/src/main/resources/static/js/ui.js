@@ -517,12 +517,6 @@ const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 /** 拍立得「今日樂團」每天換一團；錄音帶隨機組一個查詢。 */
 class StageProps {
   constructor(root) {
-    const now = new Date();
-    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-    const daily = FEATURED_BANDS[day % FEATURED_BANDS.length];
-    root.querySelector('[data-daily-name]').textContent = daily;
-
-    root.querySelector('[data-pick="daily"]').addEventListener('click', () => this.#pick(daily));
     root.querySelector('[data-pick="surprise"]').addEventListener('click', () => {
       this.#pick(`${pickRandom(FEATURED_BANDS)} ${pickRandom(SURPRISE_TOPICS)}`);
     });
