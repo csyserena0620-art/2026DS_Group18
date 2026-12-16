@@ -78,6 +78,11 @@ public enum SearchIntent {
         return searchSuffix;
     }
 
+    /** 這種意圖的詞。 */
+    Set<String> words() {
+        return words;
+    }
+
     /** 這類資訊較可信的網站（網域，含子網域）。 */
     public List<String> favoredHosts() {
         return favoredHosts;
