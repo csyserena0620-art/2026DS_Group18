@@ -35,7 +35,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -95,7 +94,7 @@ class SearchBandCommandTest {
         when(treeBuilder.build(b)).thenReturn(treeB);
         // 有提到全部實體（落日飛車）、標題不是它、也不是售票網站：依意圖調整的倍數為 1，結果不變
         RankedPage page = new RankedPage(1, SEED_A, "A", 25, 5, Map.of("演唱會", 6, "落日飛車", 1), List.of());
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        when(rankingService.score(anyList(), any())).thenReturn(List.of(page));
 
         SearchResult result = command(2, List.of(SEED_A, SEED_B)).execute();
 
@@ -106,7 +105,7 @@ class SearchBandCommandTest {
 
         ArgumentCaptor<List<WebTree>> trees = ArgumentCaptor.forClass(List.class);
         ArgumentCaptor<PageScorer> fn = ArgumentCaptor.forClass(PageScorer.class);
-        verify(rankingService).rank(trees.capture(), fn.capture(), eq(2));
+        verify(rankingService).score(trees.capture(), fn.capture());
         assertThat(trees.getValue()).containsExactly(treeA, treeB);
 
         // 傳給 RankingService 的計分函式必須用標題和解析後的關鍵字呼叫 Scorer
@@ -125,7 +124,7 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
         when(treeBuilder.build(a)).thenReturn(treeA);
         RankedPage page = new RankedPage(1, SEED_A, "A", 9, 9, Map.of("演唱會", 3), List.of());
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        when(rankingService.score(anyList(), any())).thenReturn(List.of(page));
         SpellingAdvisor advisor = new SpellingAdvisor(new QueryParser(WeightTable.defaults()),
                 SpellingCorrector.defaults(), SpellingSuggester.NONE, WeightTable.defaults());
 
@@ -149,7 +148,7 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
         when(treeBuilder.build(a)).thenReturn(new WebTree(new WebNode(SEED_A, "A", body)));
         RankedPage page = new RankedPage(1, SEED_A, "告五人", 9, 9, Map.of("告五人", 3), List.of());
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        when(rankingService.score(anyList(), any())).thenReturn(List.of(page));
         QueryParser realParser = new QueryParser(WeightTable.defaults());
         return new SearchBandCommand(query, 5, realParser, crawlService, treeBuilder, rankingService, scorer,
                 List.of(SEED_A), RelatedPageFinder.NONE)
@@ -200,12 +199,12 @@ class SearchBandCommandTest {
         when(treeBuilder.build(a)).thenReturn(treeA);
         when(crawlService.getOrCrawl(SEED_B)).thenThrow(new IllegalStateException("boom"));
         RankedPage page = new RankedPage(1, SEED_A, "A", 3, 3, Map.of("演唱會", 1), List.of());
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        when(rankingService.score(anyList(), any())).thenReturn(List.of(page));
 
         SearchResult result = command(10, List.of(SEED_A, SEED_B)).execute();
 
         assertThat(result.warnings()).containsExactly("有 3 個網頁無法讀取，結果可能不完整");
-        verify(rankingService).rank(eq(List.of(treeA)), any(), eq(10));
+        verify(rankingService).score(eq(List.of(treeA)), any());
     }
 
     @Test
@@ -218,7 +217,7 @@ class SearchBandCommandTest {
 
         SearchResult result = command(10, List.of(SEED_A)).execute();
 
-        verify(rankingService).rank(eq(List.of()), any(), eq(10));
+        verify(rankingService).score(eq(List.of()), any());
         assertThat(result.results()).isEmpty();
         assertThat(result.warnings()).containsExactly("有 1 個網頁無法讀取，結果可能不完整");
     }
@@ -231,7 +230,7 @@ class SearchBandCommandTest {
         when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
         when(treeBuilder.build(a)).thenReturn(treeA);
         RankedPage fallback = new RankedPage(1, SEED_A, "A", 3, 3, Map.of("演唱會", 1), List.of());
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(), List.of(fallback));
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(fallback));
 
         SearchResult result = command(10, List.of(SEED_A)).execute();
 
@@ -240,10 +239,10 @@ class SearchBandCommandTest {
         // 說明列出的是推薦內容，不是符合查詢的結果
         assertThat(result.warnings()).containsExactly("找不到和「落日飛車 演唱會」相關的內容，以下是推薦的音樂資訊");
 
-        // 第二次排名要改用通用關鍵字計分
+        // 沒有命中後的排名要改用通用關鍵字計分
         ArgumentCaptor<PageScorer> fn = ArgumentCaptor.forClass(PageScorer.class);
-        verify(rankingService, times(2)).rank(anyList(), fn.capture(), eq(10));
-        fn.getAllValues().get(1).score("標題", "正文");
+        verify(rankingService).rank(anyList(), fn.capture(), eq(10));
+        fn.getValue().score("標題", "正文");
         verify(scorer).score("正文", SearchBandCommand.FALLBACK_KEYWORDS);
     }
 

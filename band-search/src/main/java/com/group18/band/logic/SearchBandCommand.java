@@ -41,7 +41,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → RankHeap 取前 K 名。負責人：A
+ * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → 依意圖調整分數 → RankHeap 取前 K 名。負責人：A
  *
  * <p>流程見 docs/plan/01-architecture.md §4.1。單一種子讀取失敗不會讓整個搜尋失敗，只會計入 warnings。
  *
@@ -182,23 +182,27 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             extraSources.addAll(addSearchedSeeds(intent, keywords, topic, trees));
         }
 
-        // 4. 後序計分（含標題加分）、子頁分數打折加回母頁，再用 RankHeap 取出所有候選
-        //    （先不截斷成 K 名，因為下一步依意圖調整後名次會變）
+        // 4. 後序計分（含標題加分）、子頁分數打折加回母頁。這裡只計分，
+        //    名次要等依意圖調整後才確定，到 4c 再用 RankHeap 取前 K 名
         PageScorer pageScorer = (title, text) -> scorer.score(title, text, keywords);
-        List<RankedPage> candidates = rankingService.rank(trees, pageScorer, Math.max(k, trees.size()));
+        List<RankedPage> candidates = rankingService.score(trees, pageScorer);
+        Map<String, PageSignals> signals = pageSignals(trees, intent);
 
         // 4b. 種子網站有命中，但前幾名都不是「本人」（例如茄子蛋只在大港開唱頁被提到一次）：自動到外部找本人的頁面
-        if (!extended && !candidates.isEmpty() && !intentRanker.coversEntity(candidates, intent, pageSignals(trees, intent))) {
+        //     （看的是使用者會看到的前幾名，也就是依意圖調整後的名次）
+        if (!extended && !candidates.isEmpty() && !intentRanker.coversEntity(
+                intentRanker.rerank(candidates, intent, IntentRanker.COVERAGE_TOP_N, signals), intent, signals)) {
             List<String> added = addSearchedSeeds(intent, keywords, topic, trees);
             if (!added.isEmpty()) {
                 extraSources.addAll(added);
-                candidates = rankingService.rank(trees, pageScorer, Math.max(k, trees.size()));
+                candidates = rankingService.score(trees, pageScorer);
+                signals = pageSignals(trees, intent);
             }
         }
 
         // 4c. 依意圖與實體調整分數：講本人的頁面往前、沒提到本人的往後、適合此意圖的網站加權、
-        //     搜尋引擎排越前面越可信、找演唱會時近期場次優先，再取前 K 名
-        List<RankedPage> ranked = intentRanker.rerank(candidates, intent, k, pageSignals(trees, intent));
+        //     搜尋引擎排越前面越可信、找演唱會時近期場次優先，再以容量 K 的 RankHeap 取前 K 名
+        List<RankedPage> ranked = intentRanker.rerank(candidates, intent, k, signals);
 
         String notice = null;
 

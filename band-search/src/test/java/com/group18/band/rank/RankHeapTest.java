@@ -16,18 +16,18 @@ class RankHeapTest {
 
     @Test
     void nonPositiveCapacityRetainsNoNodes() {
-        RankHeap zeroCapacity = new RankHeap(0);
+        RankHeap<WebNode> zeroCapacity = RankHeap.forNodes(0);
         zeroCapacity.insert(node("a", 10));
         assertThat(zeroCapacity.getTopK()).isEmpty();
 
-        RankHeap negativeCapacity = new RankHeap(-3);
+        RankHeap<WebNode> negativeCapacity = RankHeap.forNodes(-3);
         negativeCapacity.insert(node("b", 20));
         assertThat(negativeCapacity.getTopK()).isEmpty();
     }
 
     @Test
     void returnsAllCandidatesInRankOrderWhenFewerThanCapacity() {
-        RankHeap heap = new RankHeap(5);
+        RankHeap<WebNode> heap = RankHeap.forNodes(5);
         heap.insert(node("b", 3));
         heap.insert(node("c", 1));
         heap.insert(node("a", 3));
@@ -37,7 +37,7 @@ class RankHeapTest {
 
     @Test
     void keepsOnlyTheBestCandidatesWhenOverCapacity() {
-        RankHeap heap = new RankHeap(3);
+        RankHeap<WebNode> heap = RankHeap.forNodes(3);
         heap.insert(node("a", 2));
         heap.insert(node("b", 9));
         heap.insert(node("c", 5));
@@ -49,7 +49,7 @@ class RankHeapTest {
 
     @Test
     void ordersEqualScoresByUrlAscending() {
-        RankHeap heap = new RankHeap(4);
+        RankHeap<WebNode> heap = RankHeap.forNodes(4);
         heap.insert(node("z", 8));
         heap.insert(node("c", 8));
         heap.insert(node("a", 8));
@@ -62,7 +62,7 @@ class RankHeapTest {
     void matchesFullSortForOneThousandRandomCandidates() {
         Random random = new Random(1806);
         List<Candidate> candidates = new ArrayList<>();
-        RankHeap heap = new RankHeap(37);
+        RankHeap<WebNode> heap = RankHeap.forNodes(37);
 
         for (int i = 0; i < 1_000; i++) {
             Candidate candidate = new Candidate(
@@ -84,7 +84,7 @@ class RankHeapTest {
 
     @Test
     void getTopKDrainsHeap() {
-        RankHeap heap = new RankHeap(2);
+        RankHeap<WebNode> heap = RankHeap.forNodes(2);
         heap.insert(node("a", 1));
 
         assertThat(heap.getTopK()).hasSize(1);

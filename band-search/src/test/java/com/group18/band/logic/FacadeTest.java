@@ -4,6 +4,7 @@ import com.group18.band.config.BandProperties;
 import com.group18.band.crawler.CrawlService;
 import com.group18.band.model.ParsedQuery;
 import com.group18.band.model.RecommendRequest;
+import com.group18.band.model.RankedPage;
 import com.group18.band.model.Recommendation;
 import com.group18.band.model.SearchResult;
 import com.group18.band.query.QueryParser;
@@ -18,12 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -70,13 +71,15 @@ class FacadeTest {
     @Test
     void searchCrawlsConfiguredSeedsAndPassesK() {
         when(parser.parse("樂團")).thenReturn(new ParsedQuery("樂團", List.of()));
-        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of());
+        when(rankingService.score(anyList(), any())).thenReturn(IntStream.range(0, 9)
+                .mapToObj(i -> new RankedPage(0, "https://seed.test/" + i, "頁" + i, 9 - i, 9 - i, Map.of(), List.of()))
+                .toList());
 
         SearchResult result = facade.search("樂團", 7);
 
         assertThat(result.query()).isEqualTo("樂團");
         verify(crawlService).getOrCrawlAll(List.of("https://seed.test/"));
-        verify(rankingService).rank(anyList(), any(), eq(7));
+        assertThat(result.results()).hasSize(7);
     }
 
     @Test

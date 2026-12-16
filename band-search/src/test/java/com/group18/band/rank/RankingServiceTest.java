@@ -33,6 +33,19 @@ class RankingServiceTest {
     }
 
     @Test
+    void scoreKeepsEveryTreeWithHitsInInputOrderWithoutRanking() {
+        List<RankedPage> scored = rankingService.score(List.of(
+                new WebTree(new WebNode("https://example.com/low", "Low", "x")),
+                new WebTree(new WebNode("https://example.com/none", "None", "y")),
+                new WebTree(new WebNode("https://example.com/high", "High", "x x"))), scoreText);
+
+        assertEquals(List.of("https://example.com/low", "https://example.com/high"),
+                scored.stream().map(RankedPage::url).toList());
+        assertEquals(List.of(0, 0), scored.stream().map(RankedPage::rank).toList());
+        assertEquals(List.of(1.0, 2.0), scored.stream().map(RankedPage::totalScore).toList());
+    }
+
+    @Test
     void includesOnlyThreeHighestScoringPositiveChildren() {
         WebNode root = new WebNode("https://example.com/root", "Root", "");
         root.addChild(new WebNode("https://example.com/child-1", "Child 1", "x x x x x"));

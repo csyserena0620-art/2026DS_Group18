@@ -2,6 +2,7 @@ package com.group18.band.query;
 
 import com.group18.band.model.Keyword;
 import com.group18.band.model.RankedPage;
+import com.group18.band.rank.RankHeap;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -76,7 +77,7 @@ public final class IntentRanker {
     private static final List<String> REFERENCE_HOSTS = List.of("wikipedia.org");
 
     /** 檢查前幾名有沒有本人的頁面。 */
-    static final int COVERAGE_TOP_N = 3;
+    public static final int COVERAGE_TOP_N = 3;
 
     /**
      * 標題沒有實體時，每個實體在根頁至少要出現幾次，才算「這頁在講它」。
@@ -91,7 +92,8 @@ public final class IntentRanker {
     }
 
     /**
-     * 乘上倍數後重新排序，取前 k 名並重新編號；同分時保留原本的名次順序。
+     * 乘上倍數後用容量 k 的 {@link RankHeap} 取前 k 名並重新編號；同分時原本總分高的在前，再依網址。
+     * 倍數只看這一頁本身，所以每頁算一次、放進 heap 即可，不必先把全部候選排序。
      * 回傳的 totalScore 是調整後的分數（四捨五入到小數兩位），ownScore、baseScore 與 hits 不變。
      */
     public List<RankedPage> rerank(List<RankedPage> pages, QueryIntent intent, int k) {
@@ -102,19 +104,15 @@ public final class IntentRanker {
      * 同上，另外參考每一頁的訊號（以 RankedPage.url 為鍵；沒有的頁面視為 {@link PageSignals#NONE}）。
      */
     public List<RankedPage> rerank(List<RankedPage> pages, QueryIntent intent, int k, Map<String, PageSignals> signals) {
-        List<Scored> scored = new ArrayList<>(pages.size());
-        for (int i = 0; i < pages.size(); i++) {
-            RankedPage page = pages.get(i);
-            PageSignals signal = signals.getOrDefault(page.url(), PageSignals.NONE);
-            scored.add(new Scored(page, round(page.totalScore() * multiplier(page, intent, signal)), i));
+        RankHeap<Scored> heap = new RankHeap<>(k, BEST_FIRST);
+        for (RankedPage page : pages) {
+            double multiplier = multiplier(page, intent, signals.getOrDefault(page.url(), PageSignals.NONE));
+            heap.insert(new Scored(page, round(page.totalScore() * multiplier)));
         }
-        scored.sort(Comparator.comparingDouble(Scored::score).reversed().thenComparingInt(Scored::order));
 
-        List<RankedPage> result = new ArrayList<>(Math.min(k, scored.size()));
-        for (Scored s : scored) {
-            if (result.size() >= k) {
-                break;
-            }
+        List<Scored> top = heap.getTopK();
+        List<RankedPage> result = new ArrayList<>(top.size());
+        for (Scored s : top) {
             RankedPage p = s.page();
             result.add(new RankedPage(result.size() + 1, p.url(), p.title(), s.score(), p.ownScore(), p.hits(),
                     p.topChildren(), p.baseScore()));
@@ -283,6 +281,10 @@ public final class IntentRanker {
         return Math.round(value * 100) / 100.0;
     }
 
-    private record Scored(RankedPage page, double score, int order) {
+    private record Scored(RankedPage page, double score) {
     }
+
+    private static final Comparator<Scored> BEST_FIRST = Comparator.comparingDouble(Scored::score).reversed()
+            .thenComparing(Comparator.comparingDouble((Scored s) -> s.page().totalScore()).reversed())
+            .thenComparing(s -> s.page().url());
 }
