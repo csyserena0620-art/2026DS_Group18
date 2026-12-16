@@ -5,6 +5,7 @@
  *   音箱網布 #1b1815：奶油字 #efe6d2、次要字 #b9ad97、金 #e9b95c 都 ≥ 7:1
  *   金色面板 #c9ab72：墨色字 #22180f              搜尋框 #fff8e8：提示字 #6b5d4b
  *   踏板紅 #b32a1a：奶油字 #fff0d9                膠帶 #e8dcc0：墨色字
+ * 寫實質感：--tex-* 是平均 50% 灰的打光材質，一律以 overlay／soft-light 疊在底色上，只增加明暗、不改顏色。
  */
 @font-face {
   font-family: "Oswald";
@@ -38,10 +39,17 @@
   --shadow: 0 10px 26px rgb(0 0 0 / 45%);
   --glass: rgb(48 41 34 / 80%);
   --glass-border: rgb(239 230 210 / 14%);
-  /* 皮革的細顆粒 */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .88 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
-  /* 直向木紋 */
-  --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='640'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11 .006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .04 0 0 0 0 .02 0 0 0 2.6 -1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)' opacity='.75'/%3E%3C/svg%3E");
+  /* 皮革壓紋的受光點 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.34' numOctaves='3' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='250' elevation='45'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .88 1.7 0 0 0 -1.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.24'/%3E%3C/svg%3E");
+  /* 打光材質：木紋（直／橫）、拉絲金屬、紙張皺摺 */
+  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='900'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.13 .004' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.5' diffuseConstant='.72' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='0' elevation='44'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-floor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .17' numOctaves='4' seed='21' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.6' diffuseConstant='.72' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='90' elevation='44'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-metal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .7' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.6' diffuseConstant='.72' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='90' elevation='44'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='5' diffuseConstant='.72' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='44'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-film: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.4 0 0 0 -.2 1.4 0 0 0 -.2 1.4 0 0 0 -.2 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --knots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='645' height='820'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .02' numOctaves='3' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3CfeGaussianBlur stdDeviation='.6'/%3E%3C/filter%3E%3Cg filter='url(%23b)' fill='none' stroke='%231a0c05'%3E%3Cg transform='translate(66 150)'%3E%3Cellipse rx='4' ry='7' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='6' ry='12'/%3E%3Cellipse rx='8.5' ry='20'/%3E%3Cellipse rx='11' ry='32'/%3E%3Cellipse rx='13' ry='48' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(196 560)'%3E%3Cellipse rx='3.2' ry='5.6000000000000005' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='4.800000000000001' ry='9.600000000000001'/%3E%3Cellipse rx='6.800000000000001' ry='16.0'/%3E%3Cellipse rx='8.8' ry='25.6'/%3E%3Cellipse rx='10.4' ry='38.400000000000006' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(322 300)'%3E%3Cellipse rx='4.4' ry='7.700000000000001' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='6.6000000000000005' ry='13.200000000000001'/%3E%3Cellipse rx='9.350000000000001' ry='22.0'/%3E%3Cellipse rx='12.100000000000001' ry='35.2'/%3E%3Cellipse rx='14.3' ry='52.800000000000004' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(410 700)'%3E%3Cellipse rx='3.6' ry='6.3' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='5.4' ry='10.8'/%3E%3Cellipse rx='7.65' ry='18.0'/%3E%3Cellipse rx='9.9' ry='28.8'/%3E%3Cellipse rx='11.700000000000001' ry='43.2' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(538 120)'%3E%3Cellipse rx='3.0' ry='5.25' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='4.5' ry='9.0'/%3E%3Cellipse rx='6.375' ry='15.0'/%3E%3Cellipse rx='8.25' ry='24.0'/%3E%3Cellipse rx='9.75' ry='36.0' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(584 470)'%3E%3Cellipse rx='4' ry='7' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='6' ry='12'/%3E%3Cellipse rx='8.5' ry='20'/%3E%3Cellipse rx='11' ry='32'/%3E%3Cellipse rx='13' ry='48' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(108 690)'%3E%3Cellipse rx='2.8' ry='4.8999999999999995' fill='%231a0c05' fill-opacity='.6' stroke='none'/%3E%3Cg stroke-opacity='.34'%3E%3Cellipse rx='4.199999999999999' ry='8.399999999999999'/%3E%3Cellipse rx='5.949999999999999' ry='14.0'/%3E%3Cellipse rx='7.699999999999999' ry='22.4'/%3E%3Cellipse rx='9.1' ry='33.599999999999994' stroke-opacity='.2'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --cloth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='%23000' fill-opacity='.42'/%3E%3Cg fill='%23efe0c4'%3E%3Crect x='.2' y='.3' width='2.6' height='2.2' rx='.8' fill-opacity='.1'/%3E%3Crect x='3.2' y='3.3' width='2.6' height='2.2' rx='.8' fill-opacity='.1'/%3E%3Crect x='3.5' y='.1' width='2' height='2.8' rx='.8' fill-opacity='.05'/%3E%3Crect x='.5' y='3.1' width='2' height='2.8' rx='.8' fill-opacity='.05'/%3E%3Cpath d='M.5.6h2v.5h-2zM3.5 3.6h2v.5h-2z' fill-opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+  --screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.35' cy='.3'%3E%3Cstop stop-color='%23fff6df'/%3E%3Cstop offset='.5' stop-color='%23a08a5e'/%3E%3Cstop offset='1' stop-color='%234a3a1e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='5' cy='5.5' r='4.3' fill='%23000' opacity='.45'/%3E%3Ccircle cx='5' cy='5' r='4' fill='url(%23a)' stroke='%233a2c14' stroke-width='.5'/%3E%3Cpath d='M2.6 3.6 7.4 6.4M6.4 2.6 3.6 7.4' stroke='%232a1e0c' stroke-width='1'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -75,10 +83,16 @@ a:hover { color: var(--cream); }
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  will-change: transform;         /* 獨立圖層：捲動時不用重畫材質 */
   background:
     radial-gradient(ellipse 60% 55% at 50% 38%, rgb(255 176 88 / 30%), transparent 75%),
-    var(--wood),
-    repeating-linear-gradient(90deg, #150b06 0 calc(2 * var(--u)), #7a4d2c calc(2 * var(--u)) calc(3 * var(--u)), #5f3a20 calc(5 * var(--u)), #6a4225 calc(36 * var(--u)), #563319 calc(43 * var(--u)));
+    var(--tex-wood) 0 0 / calc(430 * var(--u)) calc(700 * var(--u)),
+    var(--knots) 0 0 / calc(645 * var(--u)) calc(820 * var(--u)),
+    /* 每塊木板深淺略有不同 */
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 8%) 0 calc(43 * var(--u)), rgb(255 255 255 / 4%) 0 calc(86 * var(--u)), rgb(0 0 0 / 5%) 0 calc(129 * var(--u)), rgb(255 255 255 / 6%) 0 calc(172 * var(--u)), rgb(0 0 0 / 9%) 0 calc(215 * var(--u))),
+    /* 板縫：暗溝、一側受光的斜邊、另一側漸暗 */
+    repeating-linear-gradient(90deg, #0b0502 0 calc(1.4 * var(--u)), #2a170c calc(2.2 * var(--u)), #8a5a36 calc(2.8 * var(--u)), #6a4225 calc(4.4 * var(--u)), #5f3a20 calc(9 * var(--u)), #6a4225 calc(34 * var(--u)), #563319 calc(41 * var(--u)), #341d0e calc(43 * var(--u)));
+  background-blend-mode: normal, overlay, multiply, normal, normal;
 }
 .scene > * { position: absolute; }
 .poster-type { font-family: var(--display); font-weight: 700; }
@@ -86,10 +100,16 @@ a:hover { color: var(--cream); }
   inset: auto 0 0;
   height: calc(96 * var(--u));
   border-top: calc(9 * var(--u)) solid #3b2313;
+  background-origin: border-box;
   background:
-    linear-gradient(rgb(0 0 0 / 45%), transparent 40%, rgb(0 0 0 / 40%)),
-    repeating-linear-gradient(#1a0e07 0 calc(1.5 * var(--u)), #6b4326 calc(2.5 * var(--u)), #55331b calc(17 * var(--u)));
-  box-shadow: 0 calc(-2 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / 60%);
+    linear-gradient(rgb(0 0 0 / 50%), transparent 40%, rgb(0 0 0 / 34%)),
+    radial-gradient(ellipse 16% 60% at 24% 30%, rgb(255 190 110 / 20%), transparent),
+    radial-gradient(ellipse 16% 60% at 76% 30%, rgb(255 190 110 / 20%), transparent),
+    var(--tex-floor) 0 0 / calc(800 * var(--u)) calc(300 * var(--u)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='96'%3E%3Cg stroke='%230d0603' stroke-width='1.2'%3E%3Cpath d='M90 0V9M330 0V9M210 9V21M470 9V21M60 21V36M380 21V36M260 36V54M150 54V75M440 54V75M330 75V96'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-opacity='.14'%3E%3Cpath d='M91.2 0V9M331.2 0V9M211.2 9V21M471.2 9V21M61.2 21V36M381.2 21V36M261.2 36V54M151.2 54V75M441.2 54V75M331.2 75V96'/%3E%3C/g%3E%3C/svg%3E") 0 0 / calc(520 * var(--u)) calc(96 * var(--u)),
+    linear-gradient(#120904 calc(0 * var(--u)) calc(1.1 * var(--u)), #7a4e2d calc(1.9 * var(--u)), #5f3a20 calc(3.1 * var(--u)), #4d2e18 calc(8.4 * var(--u)), #120904 calc(9 * var(--u)) calc(10.1 * var(--u)), #7a4e2d calc(10.9 * var(--u)), #5f3a20 calc(13.2 * var(--u)), #4d2e18 calc(20.4 * var(--u)), #120904 calc(21 * var(--u)) calc(22.1 * var(--u)), #7a4e2d calc(22.9 * var(--u)), #5f3a20 calc(26.2 * var(--u)), #4d2e18 calc(35.4 * var(--u)), #120904 calc(36 * var(--u)) calc(37.1 * var(--u)), #7a4e2d calc(37.9 * var(--u)), #5f3a20 calc(42.3 * var(--u)), #4d2e18 calc(53.4 * var(--u)), #120904 calc(54 * var(--u)) calc(55.1 * var(--u)), #7a4e2d calc(55.9 * var(--u)), #5f3a20 calc(61.4 * var(--u)), #4d2e18 calc(74.4 * var(--u)), #120904 calc(75 * var(--u)) calc(76.1 * var(--u)), #7a4e2d calc(76.9 * var(--u)), #5f3a20 calc(82.3 * var(--u)), #4d2e18 calc(95.4 * var(--u)));
+  background-blend-mode: normal, normal, normal, overlay, normal, normal;
+  box-shadow: 0 calc(-1 * var(--u)) 0 rgb(255 220 170 / 18%), 0 calc(-5 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 65%);
 }
 .scene__side { bottom: 0; width: calc(330 * var(--u)); height: calc(628 * var(--u)); overflow: visible; }
 .scene__side--left { left: 0; }
@@ -98,9 +118,9 @@ a:hover { color: var(--cream); }
   inset: 0 0 auto;
   height: calc(36 * var(--u));
   background:
-    linear-gradient(#4b443c, #15120f) 0 0 / 100% calc(5 * var(--u)) no-repeat,
-    linear-gradient(#6a6055, #1a1613) 0 100% / 100% calc(8 * var(--u)) no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='36' viewBox='0 0 60 36'%3E%3Cpath d='M0 34 30 2 60 34' fill='none' stroke='%2346403a' stroke-width='4'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x,
+    linear-gradient(#2a2520, #6e655a 30%, #2b2621 60%, #0c0a08) 0 0 / 100% calc(5 * var(--u)) no-repeat,
+    linear-gradient(#332e28, #958a7c 26%, #4a433b 55%, #0f0c0a) 0 100% / 100% calc(8 * var(--u)) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='36' viewBox='0 0 60 36'%3E%3Cpath d='M0 34 30 2 60 34' fill='none' stroke='%231a1613' stroke-width='5.5'/%3E%3Cpath d='M0 34 30 2 60 34' fill='none' stroke='%2346403a' stroke-width='3.6'/%3E%3Cpath d='M0 33 30 1 60 33' fill='none' stroke='%238b8073' stroke-width='.9'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x,
     linear-gradient(#0f0b08, #1c130c);
   box-shadow: 0 calc(6 * var(--u)) calc(18 * var(--u)) rgb(0 0 0 / 70%);
 }
@@ -108,6 +128,9 @@ a:hover { color: var(--cream); }
 .scene__lights--left { left: 0; }
 .scene__lights--right { right: 0; transform: scaleX(-1); }
 .scene__vignette { inset: 0; background: radial-gradient(ellipse 75% 80% at 50% 45%, transparent 55%, rgb(8 4 2 / 62%)); }
+
+/* 整個舞台共用的底片顆粒，讓各個物件像在同一張照片裡 */
+.scene::after { content: ""; position: absolute; inset: 0; background: var(--tex-film); mix-blend-mode: overlay; opacity: 0.16; }
 
 /* 後台通行證 */
 .pass { right: calc(30 * var(--u)); top: 0; width: calc(74 * var(--u)); transform: rotate(5deg); transform-origin: 50% 0; font-family: var(--display); }
@@ -117,7 +140,7 @@ a:hover { color: var(--cream); }
   width: calc(26 * var(--u));
   height: calc(76 * var(--u));
   margin: 0 auto calc(-4 * var(--u));
-  background: linear-gradient(90deg, #8e2418, #c23a27 45%, #7c1d13);
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 16%) 0 1px, transparent 1px 2.5px), linear-gradient(90deg, #8e2418, #c23a27 45%, #7c1d13);
   clip-path: polygon(0 0, 38% 0, 54% 80%, 66% 0, 100% 0, 66% 100%, 38% 100%);
 }
 .pass__card {
@@ -127,8 +150,12 @@ a:hover { color: var(--cream); }
   border: calc(2.5 * var(--u)) solid #b9b1a4;
   border-radius: calc(6 * var(--u));
   color: #2b2019;
-  background: radial-gradient(circle at 50% calc(6 * var(--u)), #1b1511 calc(2.4 * var(--u)), transparent calc(2.8 * var(--u))), linear-gradient(150deg, #f1e7d2, #cfbf9f);
-  box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / 60%);
+  background: radial-gradient(circle at 50% calc(6 * var(--u)), #1b1511 calc(2.4 * var(--u)), transparent calc(2.8 * var(--u))),
+    /* 塑膠護套的斜向反光 */
+    linear-gradient(118deg, transparent 18%, rgb(255 255 255 / 55%) 24% 36%, transparent 37% 42%, rgb(255 255 255 / 35%) 43% 47%, transparent 48%),
+    var(--tex-paper), linear-gradient(150deg, #f1e7d2, #cfbf9f);
+  background-blend-mode: normal, soft-light, soft-light, normal;
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 calc(6 * var(--u)) rgb(0 0 0 / 28%), 0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / 60%), 0 calc(12 * var(--u)) calc(20 * var(--u)) rgb(0 0 0 / 60%);
   line-height: 1.1;
 }
 .pass__card span { font-size: calc(12 * var(--u)); font-weight: 600; letter-spacing: 0.06em; }
@@ -157,26 +184,40 @@ a:hover { color: var(--cream); }
   height: calc(134 * var(--u));
   padding: calc(17 * var(--u));
   border-radius: calc(17 * var(--u));
-  background: linear-gradient(#c13a20, #7c1c0f);
+  background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 20%) 28%, transparent 37% 66%, rgb(255 255 255 / 12%) 72%, transparent 78%), var(--tex-paper), linear-gradient(#c13a20, #7c1c0f);
+  background-blend-mode: normal, soft-light, normal;
   border: calc(2.5 * var(--u)) solid #e2713f;
+  border-color: #f08a58 #d2633a #a8482a;
   box-shadow:
+    inset 0 calc(1.5 * var(--u)) 0 rgb(255 220 190 / 40%),
+    0 calc(3 * var(--u)) 0 #4a1008,
+    0 calc(26 * var(--u)) calc(34 * var(--u)) rgb(0 0 0 / 55%),
     inset 0 0 calc(12 * var(--u)) rgb(40 5 0 / 75%),
     0 0 calc(46 * var(--u)) rgb(255 128 48 / 45%),
     0 calc(8 * var(--u)) calc(20 * var(--u)) rgb(0 0 0 / 60%);
 }
 /* 燈泡：四邊各一排，用 background-repeat: round 讓間距自動對齊 */
-.marquee__bulbs, .marquee__bulbs::before { --bulb: radial-gradient(circle closest-side, #fffdf0 0 26%, #ffe3a0 42%, #ffae45 58%, rgb(255 130 40 / 45%) 70%, transparent); position: absolute; }
+.marquee__bulbs, .marquee__bulbs::before {
+  /* 玻璃反光點、發亮燈絲、玻璃殼、燈座金屬圈、光暈 */
+  --bulb-ring: radial-gradient(circle closest-side, transparent 60%, rgb(50 8 2 / 70%) 63% 70%, rgb(255 190 120 / 55%) 73%, rgb(255 130 40 / 35%) 80%, transparent);
+  --bulb: radial-gradient(circle closest-side at 47% 42%, #fff 0 24%, #ffeebf 38%, #ffc562 56%, #e98a2a 66%, transparent 68%);
+  position: absolute; }
 .marquee__bulbs {
+  filter: drop-shadow(0 0 calc(5 * var(--u)) rgb(255 165 70 / 75%));
   inset: 0 calc(14 * var(--u));
   background:
+    var(--bulb-ring) 0 0 / calc(23 * var(--u)) calc(17 * var(--u)) round no-repeat,
     var(--bulb) 0 0 / calc(23 * var(--u)) calc(17 * var(--u)) round no-repeat,
+    var(--bulb-ring) 0 100% / calc(23 * var(--u)) calc(17 * var(--u)) round no-repeat,
     var(--bulb) 0 100% / calc(23 * var(--u)) calc(17 * var(--u)) round no-repeat;
 }
 .marquee__bulbs::before {
   content: "";
   inset: calc(15 * var(--u)) calc(-14 * var(--u));
   background:
+    var(--bulb-ring) 0 0 / calc(17 * var(--u)) calc(23 * var(--u)) no-repeat round,
     var(--bulb) 0 0 / calc(17 * var(--u)) calc(23 * var(--u)) no-repeat round,
+    var(--bulb-ring) 100% 0 / calc(17 * var(--u)) calc(23 * var(--u)) no-repeat round,
     var(--bulb) 100% 0 / calc(17 * var(--u)) calc(23 * var(--u)) no-repeat round;
 }
 .marquee__face {
@@ -188,12 +229,13 @@ a:hover { color: var(--cream); }
   border: calc(1.5 * var(--u)) solid #efa052;
   border-radius: calc(6 * var(--u));
   background: radial-gradient(ellipse at 50% 40%, #4b2718, #20110a 85%);
-  box-shadow: inset 0 0 calc(16 * var(--u)) #000;
+  box-shadow: inset 0 calc(4 * var(--u)) calc(8 * var(--u)) #000, inset 0 0 calc(18 * var(--u)) #000, 0 1px 0 rgb(255 210 170 / 35%);
 }
+.marquee__face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(112deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 2%) 34%, transparent 34.5%); }
 .marquee__name {
   margin: 0;
   font-family: var(--display);
-  font-size: calc(62 * var(--u));
+  font-size: calc(74 * var(--u));
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.035em;
@@ -202,9 +244,8 @@ a:hover { color: var(--cream); }
   background-clip: text;
   color: transparent;
   -webkit-text-stroke: calc(0.8 * var(--u)) #c5532a;
-  filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 150 55 / 80%)) drop-shadow(0 calc(2 * var(--u)) 0 #5a1d0c);
+  filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 150 55 / 80%)) drop-shadow(0 calc(1 * var(--u)) 0 #8a3416) drop-shadow(0 calc(1.6 * var(--u)) 0 #4a1608) drop-shadow(0 0 calc(22 * var(--u)) rgb(255 140 50 / 45%));
 }
-.marquee__tag { margin: calc(2 * var(--u)) 0 0; font-family: var(--display); font-size: calc(14 * var(--u)); font-weight: 500; line-height: 1.3; letter-spacing: 0.02em; color: #ffe3b0; white-space: nowrap; }
 
 /* 音箱共用：黑色皮革、金屬包角、滾邊網布 */
 .amp, .cab {
@@ -213,8 +254,8 @@ a:hover { color: var(--cream); }
   padding: calc(15 * var(--u));
   border: 1px solid #453d34;
   border-radius: calc(13 * var(--u));
-  background: var(--grain), linear-gradient(#2c2722, #14110f 30%, #0f0d0b);
-  box-shadow: inset 0 calc(2 * var(--u)) calc(2 * var(--u)) rgb(255 230 190 / 22%), inset 0 0 calc(12 * var(--u)) #000, 0 calc(10 * var(--u)) calc(24 * var(--u)) rgb(0 0 0 / 65%);
+  background: var(--grain) 0 0 / calc(70 * var(--u)), linear-gradient(90deg, rgb(255 230 190 / 9%), transparent 5% 95%, rgb(0 0 0 / 45%)), linear-gradient(#2c2722, #14110f 30%, #0f0d0b);
+  box-shadow: inset 0 calc(2 * var(--u)) calc(2 * var(--u)) rgb(255 230 190 / 22%), inset 0 0 calc(12 * var(--u)) #000, 0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 80%), calc(6 * var(--u)) calc(16 * var(--u)) calc(38 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 62%);
 }
 .amp { flex: none; width: calc(574 * var(--u)); margin-top: calc(19 * var(--u)); }
 .amp::before, .amp::after, .cab::before {
@@ -224,6 +265,8 @@ a:hover { color: var(--cream); }
   height: calc(19 * var(--u));
   pointer-events: none;
   border: solid #6b6156;
+  border-color: #a39786 #6b6156;
+  filter: drop-shadow(0 1px 1px #000);
   border-width: calc(3 * var(--u)) calc(3 * var(--u)) 0;
   border-radius: calc(14 * var(--u)) calc(14 * var(--u)) 0 0;
   -webkit-mask: linear-gradient(90deg, #000 calc(20 * var(--u)), transparent 0 calc(100% - 20 * var(--u)), #000 0);
@@ -240,7 +283,7 @@ a:hover { color: var(--cream); }
   border: calc(4 * var(--u)) solid #1b1714;
   border-bottom: 0;
   border-radius: calc(12 * var(--u)) calc(12 * var(--u)) 0 0;
-  box-shadow: 0 -1px 0 #6a5e50;
+  box-shadow: 0 -1px 0 #8a7d6c, inset 0 1px 1px rgb(255 235 205 / 30%), 0 calc(2 * var(--u)) calc(5 * var(--u)) rgb(0 0 0 / 70%);
 }
 .amp__grille, .cab__grille {
   border: calc(2 * var(--u)) solid #a8997c;
@@ -248,10 +291,11 @@ a:hover { color: var(--cream); }
   outline: calc(2 * var(--u)) solid #0a0807;
   background:
     radial-gradient(ellipse 80% 70% at 50% 30%, rgb(255 190 110 / 10%), transparent),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 45%) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(255 235 200 / 5%) 0 1px, transparent 1px 3px),
+    var(--cloth) 0 0 / calc(3.4 * var(--u)) calc(3.4 * var(--u)),
+    linear-gradient(90deg, rgb(0 0 0 / 35%), transparent 8% 92%, rgb(0 0 0 / 35%)),
     var(--bg);
-  box-shadow: inset 0 calc(4 * var(--u)) calc(14 * var(--u)) #000;
+  border-color: #c2b394 #a8997c #84775f;
+  box-shadow: inset 0 calc(7 * var(--u)) calc(14 * var(--u)) #000, inset 0 0 calc(5 * var(--u)) #000, 0 1px 0 calc(2 * var(--u)) rgb(255 230 190 / 12%);
 }
 
 /* 金色控制面板 */
@@ -266,8 +310,17 @@ a:hover { color: var(--cream); }
   border: 1px solid #54401f;
   border-radius: calc(3 * var(--u));
   color: var(--ink);
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 1px, transparent 1px 3px), linear-gradient(#e6cd9a, #c9ab72 45%, #b3935a);
-  box-shadow: inset 0 1px 0 #fff0cb, 0 calc(2 * var(--u)) calc(5 * var(--u)) #000;
+  background:
+    var(--screw) calc(3 * var(--u)) calc(3 * var(--u)) / calc(6.5 * var(--u)) no-repeat,
+    var(--screw) calc(100% - 3 * var(--u)) calc(3 * var(--u)) / calc(6.5 * var(--u)) no-repeat,
+    var(--screw) calc(3 * var(--u)) calc(100% - 3 * var(--u)) / calc(6.5 * var(--u)) no-repeat,
+    var(--screw) calc(100% - 3 * var(--u)) calc(100% - 3 * var(--u)) / calc(6.5 * var(--u)) no-repeat,
+    linear-gradient(100deg, rgb(0 0 0 / 14%), transparent 16%, rgb(255 255 255 / 26%) 32%, transparent 47% 62%, rgb(255 255 255 / 18%) 76%, rgb(0 0 0 / 12%)),
+    var(--tex-metal) 0 0 / calc(500 * var(--u)) calc(90 * var(--u)),
+    linear-gradient(#e6cd9a, #c9ab72 45%, #b3935a);
+  background-blend-mode: normal, normal, normal, normal, normal, soft-light, normal;
+  box-shadow: inset 0 1px 0 #fff0cb, inset 0 -1px 1px rgb(60 40 10 / 60%), 0 0 0 calc(1.5 * var(--u)) #080605, 0 calc(2 * var(--u)) calc(6 * var(--u)) #000;
+  text-shadow: 0 1px 0 rgb(255 240 205 / 55%);
   font-family: var(--display);
   font-size: max(11px, calc(9 * var(--u)));
   font-weight: 600;
@@ -275,7 +328,7 @@ a:hover { color: var(--cream); }
 }
 .jacks { display: grid; justify-items: center; gap: calc(4 * var(--u)); font-size: calc(7 * var(--u)); }
 .jacks small { font-size: inherit; }
-.jacks i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: 50%; border: calc(3 * var(--u)) solid #8b8072; background: #0c0a08; box-shadow: 0 0 0 1px #2c241a; }
+.jacks i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: 50%; border: calc(3 * var(--u)) solid transparent; background: radial-gradient(circle, #000 35%, #2a241d 75%) padding-box, conic-gradient(from 20deg, #efe6d6, #6f665a, #cfc5b4, #5a5147, #e6dccb, #6f665a, #efe6d6) border-box; box-shadow: 0 0 0 1px #2c241a, 0 calc(1.5 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / 70%); }
 .vu { flex: none; width: calc(62 * var(--u)); height: calc(47 * var(--u)); filter: drop-shadow(0 0 calc(5 * var(--u)) rgb(255 190 80 / 60%)); }
 .vu__needle { transform-origin: 32px 41px; transform: rotate(-32deg); transition: transform 0.4s; }
 .vu--b .vu__needle { transform: rotate(-20deg); }
@@ -290,14 +343,47 @@ a:hover { color: var(--cream); }
   width: calc(27 * var(--u));
   height: calc(27 * var(--u));
   border-radius: 50%;
-  border: calc(3.5 * var(--u)) solid #1b1613;
+  position: relative;
+  border: calc(3.5 * var(--u)) solid transparent;
+  --ring: #1b1613;
+  background:
+    radial-gradient(circle at 38% 28%, rgb(255 255 255 / 75%), transparent 42%) padding-box,
+    repeating-radial-gradient(circle, rgb(0 0 0 / 7%) 0 0.6px, transparent 0.6px 1.6px) padding-box,
+    conic-gradient(from 30deg, #f5efe2, #8d857a 12%, #efe8da 25%, #79716a 40%, #f5efe2 52%, #8d857a 64%, #efe8da 76%, #79716a 90%, #f5efe2) padding-box,
+    repeating-conic-gradient(rgb(255 255 255 / 26%) 0 5deg, rgb(0 0 0 / 35%) 5deg 10deg) border-box,
+    linear-gradient(var(--ring), var(--ring)) border-box;
+  box-shadow:
+    inset 0 0 calc(1.5 * var(--u)) #000,
+    0 0 0 calc(1.2 * var(--u)) rgb(60 42 18 / 40%),
+    0 calc(2 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 60%),
+    calc(2 * var(--u)) calc(6 * var(--u)) calc(7 * var(--u)) rgb(40 24 4 / 60%);
+}
+.knob i::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3 * var(--u));
   transform: rotate(var(--turn, 0deg));
   transition: transform 0.25s;
-  background: linear-gradient(#1b1613, #1b1613) 50% 0 / calc(2.4 * var(--u)) 48% no-repeat, conic-gradient(#f5efe2, #8d857a, #efe8da, #79716a, #f5efe2);
-  box-shadow: 0 0 0 calc(1.5 * var(--u)) rgb(60 42 18 / 35%), 0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 60%);
+  background: linear-gradient(90deg, #000, #3a322b) 50% 0 / calc(2.2 * var(--u)) 46% no-repeat;
+}
+/* 面板上的刻度 */
+.knob::before {
+  content: "";
+  position: absolute;
+  top: calc(-5 * var(--u));
+  left: 50%;
+  width: calc(37 * var(--u));
+  height: calc(37 * var(--u));
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -136deg, #3a2912 0 2.5deg, transparent 2.5deg 27deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 87%, #000 88%), conic-gradient(from 138deg, transparent 84deg, #000 0);
+  mask: radial-gradient(circle closest-side, transparent 87%, #000 88%), conic-gradient(from 138deg, transparent 84deg, #000 0);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 .knob--k { min-width: calc(40 * var(--u)); border-radius: calc(4 * var(--u)); white-space: nowrap; }
-.knob--k i { border-color: #8e2418; }
+.knob--k i { --ring: #8e2418; }
 .knob--k label::after { content: " 10"; }
 .knob--k:has([value="5"]:checked) { --turn: -60deg; }
 .knob--k:has([value="5"]:checked) label::after { content: " 5"; }
@@ -317,13 +403,13 @@ a:hover { color: var(--cream); }
   height: calc(31 * var(--u));
   border: calc(2.5 * var(--u)) solid #17120e;
   border-radius: calc(3 * var(--u));
-  background: linear-gradient(#57504a, #26211d 48%, #100d0b 52%, #2d2723);
-  box-shadow: 0 1px 0 #fff0cb;
+  background: linear-gradient(90deg, rgb(255 255 255 / 14%), transparent 18% 82%, rgb(0 0 0 / 40%)), linear-gradient(#7a7168, #57504a 6%, #26211d 47%, #050403 50%, #171310 54%, #2d2723 94%, #4a433c);
+  box-shadow: 0 1px 0 #fff0cb, 0 0 0 calc(1.2 * var(--u)) #6e5a34, inset 0 0 calc(3 * var(--u)) #000;
 }
 .rocker:hover i { filter: brightness(1.3); }
 .rocker input:checked + label i, .rocker--button[aria-expanded="true"] i {
-  background: radial-gradient(circle at 50% 35%, #ffd9a8, #ff5a34 35%, #b51d0d 80%);
-  box-shadow: 0 0 calc(12 * var(--u)) #ff5a30;
+  background: linear-gradient(transparent 47%, rgb(60 0 0 / 70%) 50%, transparent 56%), linear-gradient(160deg, rgb(255 255 255 / 45%), transparent 30%), radial-gradient(circle at 50% 35%, #ffd9a8, #ff5a34 35%, #b51d0d 80%);
+  box-shadow: 0 0 0 calc(1.2 * var(--u)) #6e5a34, inset 0 0 calc(3 * var(--u)) rgb(60 0 0 / 80%), 0 0 calc(14 * var(--u)) #ff5a30;
 }
 
 /* 搜尋框與踏板按鈕 */
@@ -340,8 +426,9 @@ a:hover { color: var(--cream); }
   border: calc(3 * var(--u)) solid #8c7a5f;
   border-radius: calc(7 * var(--u));
   color: #5c4f40;
-  background: radial-gradient(ellipse at 50% 45%, #fffdf6, #fdeecb);
-  box-shadow: inset 0 0 calc(9 * var(--u)) rgb(150 100 40 / 50%), 0 0 calc(22 * var(--u)) rgb(255 214 140 / 55%);
+  background: linear-gradient(rgb(255 255 255 / 85%), transparent 24%), radial-gradient(ellipse at 50% 45%, #fffdf6, #fdeecb);
+  border-color: #5f523f #8c7a5f #b7a482;
+  box-shadow: inset 0 calc(3 * var(--u)) calc(5 * var(--u)) rgb(90 55 15 / 55%), 0 0 0 calc(1.5 * var(--u)) #0a0807, 0 0 calc(60 * var(--u)) rgb(255 205 125 / 28%), inset 0 0 calc(9 * var(--u)) rgb(150 100 40 / 50%), 0 0 calc(22 * var(--u)) rgb(255 214 140 / 55%);
 }
 .field-lit:focus-within { border-color: #e9b95c; box-shadow: inset 0 0 calc(9 * var(--u)) rgb(150 100 40 / 40%), 0 0 0 3px #c43a22, 0 0 calc(34 * var(--u)) rgb(255 214 140 / 85%); }
 .field-lit > svg { flex: none; width: calc(22 * var(--u)); height: calc(22 * var(--u)); }
@@ -360,11 +447,10 @@ a:hover { color: var(--cream); }
   line-height: 1.6;
 }
 .field-lit input::placeholder { color: #6b5d4b; font-weight: 500; opacity: 1; }
-.field-lit p { margin: 0; font-size: max(12px, calc(11 * var(--u))); line-height: 1.4; color: #6b5d4b; }
 
 .stomp { position: relative; flex: none; width: calc(78 * var(--u)); }
 .stomp__leds { position: absolute; inset: calc(-13 * var(--u)) 0 auto; display: flex; justify-content: center; gap: calc(14 * var(--u)); }
-.stomp__leds i { width: calc(5 * var(--u)); height: calc(5 * var(--u)); border-radius: 50%; background: #ff4a32; box-shadow: 0 0 calc(6 * var(--u)) #ff4a32; }
+.stomp__leds i { outline: calc(1.2 * var(--u)) solid #4b443c; background-image: radial-gradient(circle at 35% 30%, #fff, transparent 45%) !important; width: calc(5 * var(--u)); height: calc(5 * var(--u)); border-radius: 50%; background: #ff4a32; box-shadow: 0 0 calc(6 * var(--u)) #ff4a32; }
 .stomp__leds i:nth-child(2) { background: #9be04a; box-shadow: 0 0 calc(6 * var(--u)) #9be04a; }
 .amp[aria-busy="true"] .stomp__leds i { animation: blink 0.5s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
@@ -379,8 +465,10 @@ a:hover { color: var(--cream); }
   border: calc(2.5 * var(--u)) solid #d9624a;
   border-radius: calc(7 * var(--u));
   color: #fff0d9;
-  background: linear-gradient(#bd2f1d, #a32314);
-  box-shadow: inset 0 0 calc(10 * var(--u)) rgb(60 0 0 / 60%), 0 calc(4 * var(--u)) 0 #5a120a, 0 0 calc(22 * var(--u)) rgb(255 60 30 / 45%);
+  background: linear-gradient(rgb(255 255 255 / 26%), transparent 14%), linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 5%) 30% 42%, transparent 50%), linear-gradient(#bd2f1d, #a32314);
+  border-color: #ec836a #d9624a #a83e2a;
+  text-shadow: 0 1px 1px rgb(50 0 0 / 80%);
+  box-shadow: inset 0 0 calc(10 * var(--u)) rgb(60 0 0 / 60%), 0 calc(4 * var(--u)) 0 #5a120a, 0 calc(9 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 75%), 0 0 calc(22 * var(--u)) rgb(255 60 30 / 45%);
   font-family: var(--display);
   font-size: calc(13 * var(--u));
   font-weight: 600;
@@ -390,13 +478,13 @@ a:hover { color: var(--cream); }
   transition: transform 0.08s, box-shadow 0.08s;
 }
 .stomp button svg { height: 0.95em; vertical-align: -0.08em; }
-.stomp button i { width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: 50%; border: calc(2 * var(--u)) solid #4b423a; background: radial-gradient(circle at 35% 30%, #fff, #a39a8f 45%, #4b443d); }
+.stomp button i { width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: 50%; border: calc(2 * var(--u)) solid #4b423a; background: radial-gradient(circle at 38% 28%, #fff, transparent 34%), radial-gradient(circle, #b9afa3 0 46%, #3c352e 50% 56%, #cfc6ba 62%, #5d544b); box-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(40 0 0 / 80%); }
 .stomp button:hover { filter: brightness(1.1); }
 .stomp button:active, .stomp button:disabled { transform: translateY(calc(3 * var(--u))); box-shadow: inset 0 0 calc(12 * var(--u)) rgb(60 0 0 / 80%), 0 1px 0 #5a120a; }
 .stomp button:disabled { cursor: progress; }
 
 /* 分類：撕下來的紙膠帶；已加入搜尋框的變成亮黃色 */
-.tapes { display: flex; justify-content: space-between; gap: calc(7 * var(--u)); margin-top: calc(20 * var(--u)); }
+.tapes { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 80%)) drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 60%)); display: flex; justify-content: space-between; gap: calc(7 * var(--u)); margin-top: calc(20 * var(--u)); }
 .tape {
   display: flex;
   align-items: center;
@@ -404,7 +492,8 @@ a:hover { color: var(--cream); }
   padding: calc(3 * var(--u)) calc(9 * var(--u));
   border: 0;
   color: var(--ink);
-  background: linear-gradient(100deg, #d9caa8, #f1e7cf 30%, #e2d4b3 70%, #efe4ca);
+  background: linear-gradient(97deg, transparent 26%, rgb(255 255 255 / 45%) 27%, rgb(0 0 0 / 14%) 28.5%, transparent 31% 71%, rgb(0 0 0 / 12%) 72%, rgb(255 255 255 / 35%) 73%, transparent 76%), repeating-linear-gradient(0deg, rgb(0 0 0 / 5%) 0 1px, transparent 1px 2.4px), var(--tex-paper), linear-gradient(100deg, #d9caa8, #f1e7cf 30%, #e2d4b3 70%, #efe4ca);
+  background-blend-mode: normal, normal, soft-light, normal;
   clip-path: polygon(0 4%, 3% 20%, 0 38%, 3% 55%, 0 76%, 2% 100%, 98% 96%, 100% 78%, 97% 60%, 100% 42%, 98% 22%, 100% 0);
   font: inherit;
   font-size: max(11px, calc(9 * var(--u)));
@@ -419,7 +508,7 @@ a:hover { color: var(--cream); }
 .tape svg { flex: none; width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
 .tape__guitar { transform: rotate(40deg) scale(1.35); }
 .tape:hover { transform: translateY(-2px); }
-.tape[aria-pressed="true"] { background: linear-gradient(100deg, #f0b94f, #ffd98c 40%, #f0b94f); }
+.tape[aria-pressed="true"] { background: linear-gradient(97deg, transparent 26%, rgb(255 255 255 / 45%) 27%, rgb(0 0 0 / 14%) 28.5%, transparent 31% 71%, rgb(0 0 0 / 12%) 72%, rgb(255 255 255 / 35%) 73%, transparent 76%), repeating-linear-gradient(0deg, rgb(0 0 0 / 5%) 0 1px, transparent 1px 2.4px), var(--tex-paper), linear-gradient(100deg, #f0b94f, #ffd98c 40%, #f0b94f); }
 .tape:focus-visible { clip-path: none; }
 
 .trending { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(11 * var(--u)); margin: calc(13 * var(--u)) 0 0; font-size: max(12.5px, calc(12 * var(--u))); color: #d8ccb4; }
@@ -448,15 +537,16 @@ a:hover { color: var(--cream); }
   padding: calc(5 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u));
   border: 0;
   color: var(--ink);
-  background: linear-gradient(160deg, #fbf5e6, #ddd0b5);
-  box-shadow: 0 calc(4 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 55%);
+  background: var(--tex-paper), linear-gradient(160deg, #fbf5e6, #ddd0b5);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgb(0 0 0 / 25%), 0 calc(1 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 60%), calc(3 * var(--u)) calc(9 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / 50%);
   transform: rotate(1.5deg);
   font: inherit;
   line-height: 1.25;
   cursor: pointer;
   transition: transform 0.15s;
 }
-.polaroid::before, .polaroid::after { content: ""; position: absolute; top: calc(-5 * var(--u)); width: calc(26 * var(--u)); height: calc(11 * var(--u)); background: rgb(232 214 170 / 85%); }
+.polaroid::before, .polaroid::after { content: ""; position: absolute; top: calc(-5 * var(--u)); width: calc(26 * var(--u)); height: calc(11 * var(--u)); background: linear-gradient(90deg, rgb(255 255 255 / 30%), transparent 30% 70%, rgb(0 0 0 / 12%)), rgb(232 214 170 / 85%); box-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
 .polaroid::before { left: calc(-8 * var(--u)); transform: rotate(-35deg); }
 .polaroid::after { right: calc(-8 * var(--u)); transform: rotate(35deg); }
 .polaroid svg { width: 100%; }
@@ -472,15 +562,33 @@ a:hover { color: var(--cream); }
   padding: calc(5 * var(--u)) calc(8 * var(--u));
   border: calc(2 * var(--u)) solid #0d0b09;
   border-radius: calc(5 * var(--u));
-  background: linear-gradient(#3b3631, #1a1714);
+  background:
+    var(--screw) calc(1.5 * var(--u)) calc(1.5 * var(--u)) / calc(4.5 * var(--u)) no-repeat,
+    var(--screw) calc(100% - 1.5 * var(--u)) calc(1.5 * var(--u)) / calc(4.5 * var(--u)) no-repeat,
+    var(--screw) calc(1.5 * var(--u)) calc(100% - 1.5 * var(--u)) / calc(4.5 * var(--u)) no-repeat,
+    var(--screw) calc(100% - 1.5 * var(--u)) calc(100% - 1.5 * var(--u)) / calc(4.5 * var(--u)) no-repeat,
+    radial-gradient(circle closest-side, #000 60%, transparent 70%) 36% calc(100% - 3 * var(--u)) / calc(5 * var(--u)) calc(5 * var(--u)) no-repeat,
+    radial-gradient(circle closest-side, #000 60%, transparent 70%) 64% calc(100% - 3 * var(--u)) / calc(5 * var(--u)) calc(5 * var(--u)) no-repeat,
+    linear-gradient(115deg, rgb(255 255 255 / 22%), transparent 30%),
+    linear-gradient(#3b3631, #1a1714);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 35%), inset 0 -2px 3px #000, 0 calc(4 * var(--u)) calc(8 * var(--u)) #000;
   color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
 .cassette__label { display: block; padding: calc(1 * var(--u)) 0; background: #efe4cb; font-size: max(10.5px, calc(8.5 * var(--u))); line-height: 1.5; white-space: nowrap; }
 .cassette__label b { font-family: var(--display); font-weight: 600; }
-.cassette__window { display: flex; justify-content: center; align-items: center; gap: calc(26 * var(--u)); height: calc(31 * var(--u)); background: linear-gradient(#efe4cb 0 12%, #d9762b 12% 34%, #b5321f 34% 56%, #efe4cb 56%); }
-.cassette__window i { width: calc(21 * var(--u)); height: calc(21 * var(--u)); border-radius: 50%; border: calc(4 * var(--u)) solid #1a1512; background: repeating-conic-gradient(#f5ecd8 0 30deg, #3b332b 30deg 60deg); }
+.cassette__window::before {    /* 中間的透明窗，看得到兩捲磁帶 */
+  content: "";
+  position: absolute;
+  width: calc(25 * var(--u));
+  height: calc(14 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: linear-gradient(120deg, rgb(255 255 255 / 40%), transparent 45%), radial-gradient(circle at -20% 50%, #3a2114 58%, transparent 60%), radial-gradient(circle at 120% 50%, #3a2114 44%, transparent 46%), #1a1512;
+  box-shadow: inset 0 1px 3px #000, 0 1px 0 rgb(255 255 255 / 45%);
+}
+.cassette__window { position: relative; box-shadow: inset 0 0 calc(5 * var(--u)) rgb(0 0 0 / 35%); display: flex; justify-content: center; align-items: center; gap: calc(26 * var(--u)); height: calc(31 * var(--u)); background: linear-gradient(#efe4cb 0 12%, #d9762b 12% 34%, #b5321f 34% 56%, #efe4cb 56%); }
+.cassette__window i { width: calc(21 * var(--u)); height: calc(21 * var(--u)); border-radius: 50%; border: calc(4 * var(--u)) solid #1a1512; background: radial-gradient(circle, #0c0a08 0 34%, transparent 36%), repeating-conic-gradient(#f5ecd8 0 22deg, #3b332b 22deg 60deg); box-shadow: 0 1px 2px rgb(0 0 0 / 70%), inset 0 0 2px #000; }
 .cassette:hover .cassette__window i { animation: spin 1.6s linear infinite; }
 .cassette:hover { filter: brightness(1.12); }
 
@@ -495,7 +603,10 @@ a:hover { color: var(--cream); }
   background:
     repeating-linear-gradient(#22180f 0 1px, transparent 1px 3px, #22180f 3px 5px, transparent 5px 6px) right calc(11 * var(--u)) center / calc(13 * var(--u)) 72% no-repeat,
     linear-gradient(90deg, transparent calc(100% - 31 * var(--u)), #8a6f45 0 calc(100% - 30 * var(--u)), transparent 0),
+    linear-gradient(90deg, rgb(255 255 255 / 25%), transparent 4% 46%, rgb(0 0 0 / 10%) 49%, rgb(255 255 255 / 22%) 50%, transparent 54% 95%, rgb(0 0 0 / 22%)),
+    var(--tex-paper),
     radial-gradient(ellipse at 40% 40%, #f2dfb3, #cfae73);
+  background-blend-mode: normal, normal, normal, soft-light, normal;
   -webkit-mask: radial-gradient(circle at 0 50%, transparent calc(7 * var(--u)), #000 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent calc(7 * var(--u)), #000 0) right / 51% 100% no-repeat;
   mask: radial-gradient(circle at 0 50%, transparent calc(7 * var(--u)), #000 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent calc(7 * var(--u)), #000 0) right / 51% 100% no-repeat;
 }
@@ -596,7 +707,8 @@ a:hover { color: var(--cream); }
   min-width: 0;
   padding: 18px 26px 16px;
   color: var(--ink);
-  background: linear-gradient(#f3ebd8, var(--cream));
+  background: var(--tex-paper), linear-gradient(#f3ebd8, var(--cream));
+  background-blend-mode: soft-light, normal;
   border-radius: var(--radius);
   box-shadow: var(--shadow), 0 0 40px rgb(239 230 210 / 6%);
   transition: transform 0.2s, box-shadow 0.2s;
@@ -918,8 +1030,7 @@ a:hover { color: var(--cream); }
   .scene__lights { --u: 0.6px; }
   .stage { padding-top: 60px; }
   .marquee { height: 118px; }
-  .marquee__name { font-size: clamp(40px, 14vw, 56px); }
-  .marquee__tag { font-size: clamp(10px, 3.2vw, 13px); }
+  .marquee__name { font-size: clamp(44px, 17vw, 70px); }
   .amp, .cab { padding: 10px; }
   .jacks, .knobs { display: none; }
   .amp__panel { padding-inline: 10px; font-size: 12px; }
