@@ -89,6 +89,18 @@ class RankingServiceTest {
     }
 
     @Test
+    void wikipediaVariantOfASeedIsNotAddedToItsParent() {
+        WebNode band = new WebNode("https://zh.wikipedia.org/zh-tw/%E5%91%8A%E4%BA%94%E4%BA%BA", "Band", "x x");
+        band.addChild(new WebNode("https://zh.wikipedia.org/wiki/%E5%91%8A%E4%BA%94%E4%BA%BA", "Same page", "x x"));
+        band.addChild(new WebNode("https://zh.m.wikipedia.org/zh-hk/%E5%91%8A%E4%BA%94%E4%BA%BA", "Same", "x x"));
+
+        List<RankedPage> results = rankingService.rank(List.of(new WebTree(band)), scoreText, 10);
+
+        assertEquals(2.0, results.get(0).totalScore());
+        assertEquals(List.of(), results.get(0).topChildren());
+    }
+
+    @Test
     void returnsEmptyListWhenKIsNotPositive() {
         WebTree tree = new WebTree(new WebNode("https://example.com/root", "Root", "x"));
 

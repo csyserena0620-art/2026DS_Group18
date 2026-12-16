@@ -1,6 +1,7 @@
 package com.group18.band.logic;
 
 import com.group18.band.query.EditDistance;
+import com.group18.band.query.Pronunciation;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.SearchIntent;
 import com.group18.band.query.SpellingCorrector;
@@ -13,7 +14,10 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * 搜尋結果上方的「你是不是要找：落日飛車 演唱會」。只提示，不自動改查詢。負責人：C
+ * 拼錯時建議的查詢。負責人：C
+ *
+ * <p>唸起來差不多的（{@link Advice#confident}）由 SearchBandCommand 直接改用建議的查詢搜尋；
+ * 其餘只在結果上方顯示「你是不是要找：落日飛車 演唱會」。
  *
  * <ol>
  *   <li>先用自己的字典（{@link SpellingCorrector}：別名字典＋台灣樂團列表）以編輯距離修正實體（樂團名等）；</li>
@@ -23,6 +27,14 @@ import java.util.function.Predicate;
  * </ol>
  */
 public final class SpellingAdvisor {
+
+    /**
+     * @param query     建議的查詢，例如「落日飛車 演唱會」
+     * @param originals 原本疑似拼錯的詞，例如「落日非車」
+     * @param confident 唸起來差不多，有把握直接採用
+     */
+    public record Advice(String query, List<String> originals, boolean confident) {
+    }
 
     private final QueryParser parser;
     private final SpellingCorrector corrector;
@@ -39,6 +51,11 @@ public final class SpellingAdvisor {
 
     /** @return 建議的查詢；不需要修正時為空值 */
     public Optional<String> suggest(String raw) {
+        return advise(raw).map(Advice::query);
+    }
+
+    /** 同 {@link #suggest}，另外附上改了哪些詞、有沒有把握。 */
+    public Optional<Advice> advise(String raw) {
         List<String> terms = parser.terms(raw);
         if (terms == null || terms.isEmpty()) {
             return Optional.empty();
@@ -47,12 +64,16 @@ public final class SpellingAdvisor {
         Predicate<String> isCandidate = term -> isEntity(term) && parser.canonical(term).equals(term);
         Optional<SpellingCorrector.Suggestion> own = corrector.suggest(terms, isCandidate);
         if (own.isPresent()) {
-            return Optional.of(own.get().query());
+            SpellingCorrector.Suggestion suggestion = own.get();
+            return Optional.of(new Advice(suggestion.query(),
+                    suggestion.corrections().stream().map(SpellingCorrector.Correction::original).toList(),
+                    suggestion.soundsAlike()));
         }
 
-        boolean hasUnknownEntity = terms.stream()
-                .anyMatch(term -> isCandidate.test(term) && !corrector.isKnown(term));
-        if (!hasUnknownEntity) {
+        List<String> unknown = terms.stream()
+                .filter(term -> isCandidate.test(term) && !corrector.isKnown(term))
+                .toList();
+        if (unknown.isEmpty()) {
             return Optional.empty();
         }
         String original = String.join(" ", terms);
@@ -62,7 +83,9 @@ public final class SpellingAdvisor {
         } catch (RuntimeException e) {
             return Optional.empty();
         }
-        return external.filter(suggestion -> isCloseCorrection(original, suggestion));
+        return external.filter(suggestion -> isCloseCorrection(original, suggestion))
+                .map(suggestion -> new Advice(suggestion, unknown,
+                        Pronunciation.distance(original, suggestion) >= 0));
     }
 
     /** 外部建議要和原查詢不同（正規化後），而且差異在編輯距離門檻內。 */

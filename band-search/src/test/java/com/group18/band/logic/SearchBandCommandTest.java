@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -58,6 +59,18 @@ class SearchBandCommandTest {
     void setUp() {
         parser = mock(QueryParser.class);
         crawlService = mock(CrawlService.class);
+        // 真正的 getOrCrawlAll 會同時爬；這裡逐一轉給 getOrCrawl，單一種子出錯時回傳讀不到
+        when(crawlService.getOrCrawlAll(anyList())).thenAnswer(call -> {
+            List<CrawlResult> results = new ArrayList<>();
+            for (String seed : call.<List<String>>getArgument(0)) {
+                try {
+                    results.add(crawlService.getOrCrawl(seed));
+                } catch (IllegalStateException e) {
+                    results.add(new CrawlResult(seed, List.of(), List.of(seed)));
+                }
+            }
+            return results;
+        });
         treeBuilder = mock(WebTreeBuilder.class);
         rankingService = mock(RankingService.class);
         scorer = mock(Scorer.class);
@@ -104,8 +117,8 @@ class SearchBandCommandTest {
 
     @Test
     void misspelledBandNameAddsASuggestedQueryWithoutChangingTheResults() {
-        String typo = "落日非車 演唱會";
-        List<Keyword> keywords = List.of(new Keyword("演唱會", 3), new Keyword("落日非車", 3));
+        String typo = "五月雪 演唱會";
+        List<Keyword> keywords = List.of(new Keyword("演唱會", 3), new Keyword("五月雪", 3));
         when(parser.parse(typo)).thenReturn(new ParsedQuery(typo, keywords));
         CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
         WebTree treeA = mock(WebTree.class);
@@ -122,12 +135,48 @@ class SearchBandCommandTest {
                 List.of(SEED_A), RelatedPageFinder.NONE).withSpellingAdvisor(advisor).execute();
 
         assertThat(plain.suggestedQuery()).isNull();
-        assertThat(hinted.suggestedQuery()).isEqualTo("落日飛車 演唱會");
-        // 只提示，不自動改：查詢、關鍵字與結果都和沒有提示時相同
+        assertThat(hinted.suggestedQuery()).isEqualTo("五月天 演唱會");
+        // 沒有把握（唸起來不同）：只提示，不自動改：查詢、關鍵字與結果都和沒有提示時相同
         assertThat(hinted.query()).isEqualTo(typo);
         assertThat(hinted.keywords()).isEqualTo(plain.keywords());
         assertThat(hinted.results()).isEqualTo(plain.results());
         assertThat(hinted.extraSources()).isEqualTo(plain.extraSources());
+    }
+
+    /** 用真正的解析器搜尋拼錯的查詢，種子頁的正文是 body。 */
+    private SearchResult searchWithSpelling(String query, String body) {
+        CrawlResult a = new CrawlResult(SEED_A, List.of(), List.of());
+        when(crawlService.getOrCrawl(SEED_A)).thenReturn(a);
+        when(treeBuilder.build(a)).thenReturn(new WebTree(new WebNode(SEED_A, "A", body)));
+        RankedPage page = new RankedPage(1, SEED_A, "告五人", 9, 9, Map.of("告五人", 3), List.of());
+        when(rankingService.rank(anyList(), any(), anyInt())).thenReturn(List.of(page));
+        QueryParser realParser = new QueryParser(WeightTable.defaults());
+        return new SearchBandCommand(query, 5, realParser, crawlService, treeBuilder, rankingService, scorer,
+                List.of(SEED_A), RelatedPageFinder.NONE)
+                .withSpellingAdvisor(new SpellingAdvisor(realParser, SpellingCorrector.defaults(),
+                        SpellingSuggester.NONE, WeightTable.defaults())).execute();
+    }
+
+    @Test
+    void bandNameThatSoundsRightIsSearchedWithTheCorrectName() {
+        SearchResult result = searchWithSpelling("搞舞人 演唱會", "告五人 演唱會");
+
+        assertThat(result.query()).isEqualTo("搞舞人 演唱會");
+        assertThat(result.keywords()).extracting(Keyword::text).containsExactlyInAnyOrder("告五人", "演唱會");
+        assertThat(result.suggestedQuery()).isNull();
+        assertThat(result.warnings()).singleElement().asString().contains("告五人 演唱會", "搞舞人 演唱會", "雙引號");
+    }
+
+    @Test
+    void quotedOrReallyExistingNamesAreNotReplaced() {
+        SearchResult quoted = searchWithSpelling("\"搞舞人\"", "告五人");
+        assertThat(quoted.keywords()).extracting(Keyword::text).containsExactly("搞舞人");
+        assertThat(quoted.suggestedQuery()).isEqualTo("告五人");
+
+        SearchResult existing = searchWithSpelling("搞舞人", "今晚演出：搞舞人舞團");
+        assertThat(existing.keywords()).extracting(Keyword::text).containsExactly("搞舞人");
+        assertThat(existing.suggestedQuery()).isEqualTo("告五人");
+        assertThat(existing.warnings()).isEmpty();
     }
 
     @Test
@@ -188,8 +237,8 @@ class SearchBandCommandTest {
 
         assertThat(result.results()).containsExactly(fallback);
         assertThat(result.keywords()).isEqualTo(KEYWORDS);
-        // 不顯示「查無結果」之類的提示
-        assertThat(result.warnings()).isEmpty();
+        // 說明列出的是推薦內容，不是符合查詢的結果
+        assertThat(result.warnings()).containsExactly("找不到和「落日飛車 演唱會」相關的內容，以下是推薦的音樂資訊");
 
         // 第二次排名要改用通用關鍵字計分
         ArgumentCaptor<PageScorer> fn = ArgumentCaptor.forClass(PageScorer.class);
@@ -214,7 +263,15 @@ class SearchBandCommandTest {
 
         assertThat(result.results()).containsExactly(
                 new RankedPage(1, SEED_A, "A 首頁", 0, 0, Map.of(), List.of()));
-        assertThat(result.warnings()).isEmpty();
+        assertThat(result.warnings()).containsExactly("找不到和「落日飛車 演唱會」相關的內容，以下是推薦的音樂資訊");
+    }
+
+    @Test
+    void longQueriesAreShortenedInNotices() {
+        assertThat(SearchBandCommand.shorten(" 落日飛車 ")).isEqualTo("落日飛車");
+        assertThat(SearchBandCommand.shorten("字".repeat(30))).isEqualTo("字".repeat(30));
+        // 以完整的字為單位截斷，不會把表情符號切成一半
+        assertThat(SearchBandCommand.shorten("🎸".repeat(31))).isEqualTo("🎸".repeat(30) + "…");
     }
 
     @Test

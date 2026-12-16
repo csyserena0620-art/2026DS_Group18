@@ -63,6 +63,45 @@ class IntentRankerTest {
     }
 
     @Test
+    void mentionsSpreadOverManyChildPagesDoNotMakeThePageAboutTheBand() {
+        // 滅火器頁自己只提到草東 2 次，但連到的其他樂團頁也各提到幾次，整棵子樹共 30 次
+        RankedPage other = page(1, "https://w.test/fire", "滅火器樂團", 60, Map.of("草東沒有派對", 30));
+        PageSignals root = new PageSignals(null, EventDates.Freshness.NONE, Map.of("草東沒有派對", 2));
+
+        assertThat(ranker.multiplier(other, intent("草東沒有派對"), root)).isEqualTo(1.0);
+        assertThat(ranker.coversEntity(List.of(other), intent("草東沒有派對"), Map.of(other.url(), root))).isFalse();
+        // 只有子頁提到時仍算有提到，不扣分
+        assertThat(ranker.multiplier(other, intent("草東沒有派對"),
+                new PageSignals(null, EventDates.Freshness.NONE, Map.of()))).isEqualTo(1.0);
+    }
+
+    @Test
+    void aPageNamedAfterAnotherArtistIsNotAboutTheOneItMentions() {
+        RankedPage other = page(1, "https://w.test/w", "告五人 - 維基百科，自由的百科全書", 30, Map.of("周杰倫", 15));
+
+        assertThat(ranker.multiplier(other, intent("周杰倫"))).isEqualTo(1.0);
+        assertThat(ranker.coversEntity(List.of(other), intent("周杰倫"))).isFalse();
+        assertThat(ranker.multiplier(other, intent("告五人"))).isEqualTo(IntentRanker.MISSING_ENTITY);
+    }
+
+    @Test
+    void onlyShowbizTermsNearTheNameCount() {
+        List<String> terms = List.of("演員", "電影", "歌手");
+        String far = "x".repeat(200);
+
+        assertThat(ranker.termsNear("郁方是演員，拍過電影。演員", intent("郁方").entities(), terms)).isEqualTo(2);
+        assertThat(ranker.termsNear("郁方" + far + "電影 歌手", intent("郁方").entities(), terms)).isZero();
+        assertThat(ranker.termsNear("電影 歌手", intent("郁方").entities(), terms)).isZero();
+
+        RankedPage page = page(1, "https://w.test/a", "其他", 10, Map.of("郁方", 2));
+        assertThat(ranker.multiplier(page, intent("郁方"), new PageSignals(null, null, null, 2)))
+                .isEqualTo(IntentRanker.SHOWBIZ_PAGE);
+        assertThat(ranker.multiplier(page, intent("郁方"), new PageSignals(null, null, null, 1))).isEqualTo(1.0);
+        assertThat(ranker.multiplier(page, intent("郁方"), new PageSignals(null, null, null, 0)))
+                .isEqualTo(IntentRanker.NOT_SHOWBIZ);
+    }
+
+    @Test
     void englishNameInTheTitleCountsAsTheBand() {
         RankedPage page = page(1, "https://w.test/en", "Sunset Rollercoaster - Wikipedia", 6, Map.of("落日飛車", 3));
 

@@ -1,6 +1,7 @@
 package com.group18.band.logic;
 
 import com.group18.band.crawler.CrawlService;
+import com.group18.band.crawler.UrlNormalizer;
 import com.group18.band.model.CrawlResult;
 import com.group18.band.model.Keyword;
 import com.group18.band.model.ParsedQuery;
@@ -14,7 +15,9 @@ import com.group18.band.query.QueryIntent;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.Scorer;
 import com.group18.band.query.SearchIntent;
+import com.group18.band.query.SpellingCorrector;
 import com.group18.band.query.SynonymTable;
+import com.group18.band.query.TextNormalizer;
 import com.group18.band.query.WeightTable;
 import com.group18.band.rank.PageScorer;
 import com.group18.band.rank.RankingService;
@@ -24,8 +27,6 @@ import com.group18.band.rank.WebTreeBuilder;
 import com.group18.band.related.RelatedPageFinder;
 import com.group18.band.related.Topic;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * 階層加權搜尋：解析查詢 → 爬取（快取）→ 建樹 → 後序計分 → RankHeap 取前 K 名。負責人：A
@@ -46,8 +48,10 @@ import java.util.regex.Pattern;
  * <p>排名前會先判斷查詢意圖與實體（{@link QueryIntent}，例如「落日飛車 演唱會」→ 演出資訊、找落日飛車），
  * 排名後由 {@link IntentRanker} 調整：講本人的頁面往前、沒提到本人的往後、適合此意圖的網站加權。
  * 種子網站有命中、但前幾名都不是本人的頁面時，會自動到外部找本人的頁面一起排名（和延伸模式相同）。
+ * 第一輪外部搜尋提到本人的頁面不到 {@link #ENOUGH_PAGES} 個時，去掉意圖詞再搜第二輪，合併後一起排名。
  *
- * <p>搜尋一定要有東西可看，而且不顯示「查無結果」。使用者的關鍵字在種子網站完全沒命中時，依序嘗試：
+ * <p>搜尋一定要有東西可看，而且不顯示「查無結果」；改列拆字結果或熱門演出時，會在 warnings 說明這些不是直接符合的結果。
+ * 使用者的關鍵字在種子網站完全沒命中時，依序嘗試：
  * <ol>
  *   <li>音樂相關：用 {@link RelatedPageFinder} 到外部找「關鍵字＋音樂」的頁面（例如寶可夢 → 寶可夢動畫音樂列表），
  *       只保留同時提到使用者關鍵字與 {@link #MUSIC_KEYWORDS} 的頁面，避免出現完全不相關的結果；</li>
@@ -75,6 +79,12 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
 
     /** 演藝層級的過濾詞：演藝詞加上音樂詞（歌手也是演藝人員）。 */
     private static final List<Keyword> ENTERTAINMENT_OR_MUSIC = concat(ENTERTAINMENT_KEYWORDS, MUSIC_KEYWORDS);
+
+    /** 名字附近出現這些詞，就當成在講音樂人或藝人（正體與簡體）。 */
+    private static final List<String> SHOWBIZ_TERMS = Stream.concat(
+            ENTERTAINMENT_OR_MUSIC.stream().map(Keyword::text),
+            Stream.of("演藝", "演艺", "女星", "男星", "主演", "飾演", "饰演", "影集", "連續劇", "电视", "模特兒", "單曲",
+                    "单曲", "主持", "唱片")).toList();
 
     /** 外部也找不到時，在種子網站中改用的通用關鍵字（權重與 WeightTable 一致）。 */
     static final List<Keyword> FALLBACK_KEYWORDS = List.of(
@@ -141,28 +151,26 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     @Override
     public SearchResult execute() {
         // 1. 解析查詢；格式錯誤直接往外拋，由 ApiExceptionHandler 轉成 400
-        ParsedQuery parsed = parser.parse(query);
-        List<Keyword> keywords = parsed.keywords();
+        ParsedQuery typed = parser.parse(query);
 
-        // 2–3. 逐一取得種子的爬取結果（已快取），每次查詢都新建 WebTree，不共用可變狀態
+        // 2–3. 同時取得所有種子的爬取結果（已快取；來不及爬完的先用已讀到的部分），
+        //      每次查詢都新建 WebTree，不共用可變狀態
         List<WebTree> trees = new ArrayList<>();
         int failedPages = 0;
-        for (String seed : seeds) {
-            try {
-                CrawlResult crawled = crawlService.getOrCrawl(seed);
-                failedPages += crawled.failedUrls().size();
-                WebTree tree = treeBuilder.build(crawled);
-                if (tree != null) {
-                    trees.add(tree);
-                }
-            } catch (UnsupportedOperationException e) {
-                // 模組尚未實作不是「網頁讀不到」，往外拋讓 API 回 501，避免被當成警告吞掉
-                throw e;
-            } catch (RuntimeException e) {
-                // 單一種子發生非預期錯誤：跳過它，繼續處理其他種子
-                failedPages++;
+        for (CrawlResult crawled : crawlService.getOrCrawlAll(seeds)) {
+            failedPages += crawled.failedUrls().size();
+            WebTree tree = treeBuilder.build(crawled);
+            if (tree != null) {
+                trees.add(tree);
             }
         }
+
+        // 2b. 拼錯字：唸起來差不多的（例如「搞舞人」→ 告五人）直接改用正確的查詢搜尋並說明，其餘只提示
+        SpellingAdvisor.Advice spelling = adviseSpelling();
+        boolean corrected = spelling != null && spelling.confident() && !isQuoted(query)
+                && !mentionedInSeeds(trees, spelling.originals());
+        ParsedQuery parsed = corrected ? parser.parse(spelling.query()) : typed;
+        List<Keyword> keywords = parsed.keywords();
 
         // 3a. 判斷意圖（演唱會／歌曲／曲風）與實體（樂團名等真正要找的對象）
         QueryIntent intent = QueryIntent.analyze(keywords, WEIGHTS);
@@ -180,7 +188,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         List<RankedPage> candidates = rankingService.rank(trees, pageScorer, Math.max(k, trees.size()));
 
         // 4b. 種子網站有命中，但前幾名都不是「本人」（例如茄子蛋只在大港開唱頁被提到一次）：自動到外部找本人的頁面
-        if (!extended && !candidates.isEmpty() && !intentRanker.coversEntity(candidates, intent)) {
+        if (!extended && !candidates.isEmpty() && !intentRanker.coversEntity(candidates, intent, pageSignals(trees, intent))) {
             List<String> added = addSearchedSeeds(intent, keywords, topic, trees);
             if (!added.isEmpty()) {
                 extraSources.addAll(added);
@@ -192,19 +200,33 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         //     搜尋引擎排越前面越可信、找演唱會時近期場次優先，再取前 K 名
         List<RankedPage> ranked = intentRanker.rerank(candidates, intent, k, pageSignals(trees, intent));
 
+        String notice = null;
+
         // 5. 種子網站沒命中：依序到外部找音樂相關（依意圖）→ 演藝相關 → 拆字後的演藝相關頁面
         if (ranked.isEmpty() && !keywords.isEmpty()) {
-            ranked = relatedPages(keywords, topic, MUSIC_KEYWORDS, 1);
+            List<WebTree> found = findRelated(keywords, topic);
+            ranked = relatedPages(found, keywords, MUSIC_KEYWORDS, 1, null);
+            // 名單裡沒有的名字，音樂頁面又很少：可能是演員、主持人（例如「郁方」），演藝頁面也找來一起排
+            if (!ranked.isEmpty() && ranked.size() < ENOUGH_PAGES && mayBeSomeoneElse(intent)) {
+                List<WebTree> both = new ArrayList<>(found);
+                both.addAll(findRelated(keywords, Topic.ENTERTAINMENT));
+                ranked = relatedPages(both, keywords, ENTERTAINMENT_OR_MUSIC, 1, intent);
+            }
         }
         if (ranked.isEmpty() && !keywords.isEmpty()) {
-            ranked = relatedPages(keywords, Topic.ENTERTAINMENT, ENTERTAINMENT_OR_MUSIC, 1);
+            ranked = relatedPages(findRelated(keywords, Topic.ENTERTAINMENT), keywords, ENTERTAINMENT_OR_MUSIC, 1,
+                    mayBeSomeoneElse(intent) ? intent : null);
         }
         if (ranked.isEmpty()) {
             List<Keyword> characters = splitCharacters(keywords);
             if (!characters.isEmpty()) {
                 // 單字很容易在無關頁面中出現，至少要提到一半的字（「郁方」1 個、「木柵動物園」3 個）
                 int minHits = (characters.size() + 1) / 2;
-                ranked = relatedPages(characters, Topic.ENTERTAINMENT, ENTERTAINMENT_OR_MUSIC, minHits);
+                ranked = relatedPages(findRelated(characters, Topic.ENTERTAINMENT), characters, ENTERTAINMENT_OR_MUSIC,
+                        minHits, null);
+                if (!ranked.isEmpty()) {
+                    notice = "找不到完全符合「" + shorten(parsed.raw()) + "」的內容，以下只有部分文字相符";
+                }
             }
         }
 
@@ -214,29 +236,72 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             if (ranked.isEmpty()) {
                 ranked = listRoots(trees, k);
             }
+            notice = keywords.isEmpty() ? "沒有可以搜尋的關鍵字，以下是推薦的音樂資訊"
+                    : "找不到和「" + shorten(parsed.raw()) + "」相關的內容，以下是推薦的音樂資訊";
         }
 
         // 7. 組成回應
         List<String> warnings = new ArrayList<>();
+        if (corrected) {
+            warnings.add("已用「" + shorten(spelling.query()) + "」搜尋；如果要找的就是「" + shorten(typed.raw())
+                    + "」，請在前後加上雙引號");
+        }
+        if (notice != null) {
+            warnings.add(notice);
+        }
         if (failedPages > 0) {
             warnings.add("有 " + failedPages + " 個網頁無法讀取，結果可能不完整");
         }
         // 8. 樂團名疑似拼錯時附上建議的查詢；只提示，這次的結果仍照使用者原本的查詢
-        String suggestedQuery = spellingAdvisor == null ? null : suggestQuery();
-        return new SearchResult(parsed.raw(), keywords, ranked, warnings, List.copyOf(extraSources), suggestedQuery);
+        String suggestedQuery = spelling == null || corrected ? null : spelling.query();
+        return new SearchResult(typed.raw(), keywords, ranked, warnings, List.copyOf(extraSources), suggestedQuery);
     }
 
-    /** 拼字建議失敗不影響搜尋結果。 */
-    private String suggestQuery() {
+    /** 提示訊息中的查詢最多顯示 {@value #MAX_SHOWN_QUERY} 個字，避免超長輸入佔滿畫面。 */
+    static String shorten(String text) {
+        String shown = text.strip();
+        if (shown.codePointCount(0, shown.length()) <= MAX_SHOWN_QUERY) {
+            return shown;
+        }
+        return shown.substring(0, shown.offsetByCodePoints(0, MAX_SHOWN_QUERY)) + "…";
+    }
+
+    private static final int MAX_SHOWN_QUERY = 30;
+
+    /** 拼字建議；沒有設定、不需要修正或失敗時為 null（失敗不影響搜尋結果）。 */
+    private SpellingAdvisor.Advice adviseSpelling() {
+        if (spellingAdvisor == null) {
+            return null;
+        }
         try {
-            return spellingAdvisor.suggest(query).orElse(null);
+            return spellingAdvisor.advise(query).orElse(null);
         } catch (RuntimeException e) {
             return null;
         }
     }
 
+    /** 使用者加了雙引號，表示就是要找這些字。 */
+    private static boolean isQuoted(String text) {
+        return text.chars().anyMatch(c -> c == '"' || c == '“' || c == '”' || c == '＂');
+    }
+
+    /** 原本的字真的出現在指定網頁裡：可能是另一個樂團或歌名，不自動改。 */
+    private static boolean mentionedInSeeds(List<WebTree> trees, List<String> originals) {
+        List<String> terms = originals.stream().map(TextNormalizer::normalize).toList();
+        boolean[] mentioned = {false};
+        for (WebTree tree : trees) {
+            tree.postOrderTraverse(node -> {
+                if (!mentioned[0]) {
+                    String text = TextNormalizer.normalize(node.getTitle() + " " + node.getBodyText());
+                    mentioned[0] = terms.stream().anyMatch(text::contains);
+                }
+            });
+        }
+        return mentioned[0];
+    }
+
     /**
-     * 附上拼字提示（「你是不是要找：…」）。沒有設定時不提示。
+     * 修正拼錯的樂團名：有把握時直接改用正確的查詢，否則提示「你是不是要找：…」。沒有設定時不處理。
      *
      * @return 這個指令本身，方便串接
      */
@@ -246,11 +311,14 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     }
 
     /**
-     * 每棵樹（以根頁網址為鍵）的排名訊號：外部搜尋引擎的名次，以及找演唱會時根頁本身的日期狀態。
+     * 每棵樹（以根頁網址為鍵）的排名訊號：外部搜尋引擎的名次，找演唱會時根頁本身的日期狀態，
+     * 以及根頁本身的命中次數（要在計分之後呼叫）。
      * 只看根頁：子頁多半是導覽列連到的其他文章，日期和這一頁的活動無關。
      */
     Map<String, PageSignals> pageSignals(List<WebTree> trees, QueryIntent intent) {
         Map<String, PageSignals> signals = new HashMap<>();
+        // 名單裡沒有的名字可能是同名的其他人，要看名字附近有沒有音樂、演藝的詞
+        boolean checkShowbiz = mayBeSomeoneElse(intent);
         for (WebTree tree : trees) {
             if (tree.root() == null) {
                 continue;
@@ -260,9 +328,11 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             EventDates.Freshness freshness = intent.intent() == SearchIntent.LIVE
                     ? EventDates.assess(tree.root().getTitle() + "\n" + tree.root().getBodyText(), today)
                     : EventDates.Freshness.NONE;
-            if (engineRank != null || freshness != EventDates.Freshness.NONE) {
-                signals.put(url, new PageSignals(engineRank, freshness));
-            }
+            Integer showbizTerms = checkShowbiz
+                    ? intentRanker.termsNear(tree.root().getTitle() + "\n" + tree.root().getBodyText(),
+                            intent.entities(), SHOWBIZ_TERMS)
+                    : null;
+            signals.put(url, new PageSignals(engineRank, freshness, tree.root().getOwnHits(), showbizTerms));
         }
         return signals;
     }
@@ -282,6 +352,12 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
      * （Tavily 或維基百科）搜尋「實體＋意圖詞」（例如「茄子蛋」＋「演唱會 售票 演出」），
      * 把和指定網頁不重複、而且有提到全部實體的結果加入 trees，回傳加入的網址。
      * 外部服務失敗時不加任何頁面，搜尋照常只用指定網頁。
+     *
+     * <p>兩輪搜尋：第一輪提到本人的頁面不夠時，改用「實體＋音樂」再搜一次，兩輪合併去重。
+     * 第一輪已經是用音樂找、又不是已知的樂團或歌手時（例如演員「郁方」），第二輪改用「實體＋演藝」。
+     * 不從網頁挑新詞來搜：音樂網頁裡最常一起出現的是別的樂團名，會把搜尋帶離使用者要找的對象。
+     * 每次最多多呼叫 1 次外部搜尋；第一輪完全沒找到、而種子網站也可能沒命中時（延伸模式）不搜第二輪，
+     * 因為後面還有音樂、演藝、拆字三層備援。
      */
     private List<String> addSearchedSeeds(QueryIntent intent, List<Keyword> keywords, Topic topic,
                                           List<WebTree> trees) {
@@ -294,15 +370,25 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         } catch (RuntimeException e) {
             return List.of();
         }
-        // 回傳順序就是搜尋引擎的排名（過濾前的名次）
-        for (int i = 0; i < found.size(); i++) {
-            engineRanks.putIfAbsent(found.get(i).root().getUrl(), i + 1);
+        recordEngineRanks(found, 0);
+        int firstRoundSize = found.size();
+        found = mentioningEntities(found, intent);
+        Topic secondTopic = topic == Topic.MUSIC ? Topic.ENTERTAINMENT : Topic.MUSIC;
+        if (intent.hasEntities() && found.size() < ENOUGH_PAGES && (!found.isEmpty() || !extended)
+                && (secondTopic == Topic.MUSIC || !isKnownArtist(intent))) {
+            List<WebTree> second;
+            try {
+                second = relatedFinder.find(intent.searchTerms(keywords), secondTopic);
+            } catch (RuntimeException e) {
+                // 第二輪失敗：保留第一輪的結果
+                second = List.of();
+            }
+            // 第二輪的名次接在第一輪後面，第二輪的第 1 名不會和第一輪的第 1 名一樣可信
+            // （改找演藝時例外：第一輪的方向就不對，名次沒有比較可信）
+            recordEngineRanks(second, secondTopic == Topic.ENTERTAINMENT ? 0 : firstRoundSize);
+            found = new ArrayList<>(found);
+            found.addAll(mentioningEntities(second, intent));
         }
-        // 外部搜尋常夾帶只和意圖詞有關的頁面（例如別的樂團的演唱會），沒提到本人的不加入
-        found = found.stream()
-                .filter(tree -> intentRanker.textMentionsAll(tree.root().getTitle(), tree.root().getBodyText(),
-                        intent.entities()))
-                .toList();
         if (found.isEmpty()) {
             return List.of();
         }
@@ -333,23 +419,66 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         return List.copyOf(added);
     }
 
-    /** 比對重複用的標題：去掉前後空白、不分大小寫；沒有標題時為空字串。 */
-    private static String titleKey(String title) {
-        return title == null ? "" : title.strip().toLowerCase(Locale.ROOT);
+    /** 要找的全部都是名單裡的樂團或歌手。 */
+    private static boolean isKnownArtist(QueryIntent intent) {
+        return intent.entities().stream().allMatch(entity -> SpellingCorrector.defaults().isKnown(entity.text()));
+    }
+
+    /** 只輸入名字、而且名單裡沒有：可能是演員等其他藝人，也可能是同名的無關人物。 */
+    private static boolean mayBeSomeoneElse(QueryIntent intent) {
+        return intent.intent() == SearchIntent.GENERAL && intent.hasEntities() && !isKnownArtist(intent);
+    }
+
+    /** 第一輪外部搜尋至少要有這麼多個提到本人的頁面，才不搜第二輪。 */
+    static final int ENOUGH_PAGES = 3;
+
+    /** 回傳順序就是搜尋引擎的排名（過濾前的名次），從 offset + 1 開始編號；同一頁保留先出現的名次。 */
+    private void recordEngineRanks(List<WebTree> found, int offset) {
+        for (int i = 0; i < found.size(); i++) {
+            engineRanks.putIfAbsent(found.get(i).root().getUrl(), offset + i + 1);
+        }
+    }
+
+    /** 外部搜尋常夾帶只和意圖詞有關的頁面（例如別的樂團的演唱會），只留下提到本人的。 */
+    private List<WebTree> mentioningEntities(List<WebTree> found, QueryIntent intent) {
+        return found.stream()
+                .filter(tree -> intentRanker.textMentionsAll(tree.root().getTitle(), tree.root().getBodyText(),
+                        intent.entities()))
+                .toList();
     }
 
     /**
-     * 到外部找「關鍵字＋主題詞」的頁面，以使用者關鍵字加上主題關鍵字計分，
-     * 只保留同時命中至少 minQueryHits 個使用者關鍵字與一個主題關鍵字的頁面，最多 k 筆。
+     * 比對重複用的標題：去掉前後空白、不分大小寫；沒有標題時為空字串。
+     * 中文維基百科的後綴依網址變體有繁簡兩種寫法（維基百科，自由的百科全書／维基百科，自由的百科全书），視為相同；
+     * 後綴不直接拿掉，別的網站標題剛好也是「茄子蛋」時才不會被當成同一頁。
      */
-    private List<RankedPage> relatedPages(List<Keyword> keywords, Topic topic, List<Keyword> topicKeywords,
-                                          int minQueryHits) {
-        List<WebTree> related;
+    private static String titleKey(String title) {
+        return title == null ? ""
+                : WIKIPEDIA_TITLE.matcher(title.strip().toLowerCase(Locale.ROOT)).replaceFirst(" - 維基百科");
+    }
+
+    private static final Pattern WIKIPEDIA_TITLE =
+            Pattern.compile("\\s*[-–—]\\s*(?:維基百科|维基百科)(?:[，,]\\s*自由的百科全[書书])?$");
+
+    /** 到外部找「關鍵字＋主題詞」的頁面；失敗時當成沒找到。 */
+    private List<WebTree> findRelated(List<Keyword> keywords, Topic topic) {
         try {
-            related = relatedFinder.find(keywords.stream().map(Keyword::text).toList(), topic);
+            List<WebTree> found = relatedFinder.find(keywords.stream().map(Keyword::text).toList(), topic);
+            recordEngineRanks(found, 0);
+            return found;
         } catch (RuntimeException e) {
             return List.of();
         }
+    }
+
+    /**
+     * 把外部找到的頁面以使用者關鍵字加上主題關鍵字計分，
+     * 只保留同時命中至少 minQueryHits 個使用者關鍵字與一個主題關鍵字的頁面，最多 k 筆。
+     *
+     * @param rerankBy 不為 null 時再依本人、演藝相關程度調整名次
+     */
+    private List<RankedPage> relatedPages(List<WebTree> related, List<Keyword> keywords, List<Keyword> topicKeywords,
+                                          int minQueryHits, QueryIntent rerankBy) {
         if (related.isEmpty()) {
             return List.of();
         }
@@ -369,6 +498,9 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
 
         List<RankedPage> scored = rankingService.rank(related, (title, text) -> relatedScore(text, keywords, topicOnly),
                 related.size());
+        if (rerankBy != null) {
+            scored = intentRanker.rerank(scored, rerankBy, related.size(), pageSignals(related, rerankBy));
+        }
         List<RankedPage> relevant = new ArrayList<>();
         Set<String> seenUrls = new HashSet<>();
         Set<String> seenTitles = new HashSet<>();
@@ -402,12 +534,12 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
     }
 
     /**
-     * 網址（見 {@link #urlKey}）或標題（去掉前後空白、不分大小寫）已經出現過就算重複；
+     * 網址（見 {@link #urlKey}）或標題（見 {@link #titleKey}）已經出現過就算重複；
      * 結果已依分數排序，所以留下的是分數最高的那筆。沒有標題的頁面只比對網址。
      */
     private static boolean isFirstOccurrence(RankedPage page, Set<String> seenUrls, Set<String> seenTitles) {
         String url = urlKey(page.url());
-        String title = page.title() == null ? "" : page.title().strip().toLowerCase(Locale.ROOT);
+        String title = titleKey(page.title());
         if (seenUrls.contains(url) || (!title.isEmpty() && seenTitles.contains(title))) {
             return false;
         }
@@ -418,27 +550,10 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         return true;
     }
 
-    /**
-     * 比對重複用的網址：解開百分比編碼、去掉結尾的斜線；維基百科的各種語言變體網址
-     * （/wiki/、/zh-tw/、/zh-hant/、手機版 zh.m.wikipedia.org…）都視為同一頁。
-     */
+    /** 比對重複用的網址，見 {@link UrlNormalizer#samePageKey}。 */
     static String urlKey(String url) {
-        if (url == null) {
-            return "";
-        }
-        String key;
-        try {
-            key = URLDecoder.decode(url.replace("+", "%2B"), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-            key = url;
-        }
-        key = WIKIPEDIA_VARIANT.matcher(key).replaceFirst("https://$1.wikipedia.org/wiki/");
-        return key.endsWith("/") ? key.substring(0, key.length() - 1) : key;
+        return UrlNormalizer.samePageKey(url);
     }
-
-    /** 例如 https://zh.m.wikipedia.org/zh-hant/ 或 http://zh.wikipedia.org/zh-tw/，第 1 組是語言代碼。 */
-    private static final Pattern WIKIPEDIA_VARIANT =
-            Pattern.compile("^https?://([a-z-]+)\\.(?:m\\.)?wikipedia\\.org/(?:wiki|zh(?:-[a-z]+)?)/");
 
     /**
      * 把兩個字以上的關鍵字拆成單一的中日韓文字，例如「郁方」→「郁」「方」，權重沿用原關鍵字；

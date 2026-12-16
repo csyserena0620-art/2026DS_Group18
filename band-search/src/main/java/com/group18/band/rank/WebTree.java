@@ -57,15 +57,15 @@ public final class WebTree {
 
     /** 後序走訪中，每個節點先 setOwnScore(scorer.score(title, bodyText)) 再 calculateSum()。 */
     public void applyScores(PageScorer scorer) {
-        applyScores(scorer, WebNode.CHILD_WEIGHT);
+        applyScores(scorer, WebNode.CHILD_WEIGHT, true);
     }
 
-    /** 同上，子頁總分加回母頁時乘上 childWeight。 */
-    public void applyScores(PageScorer scorer, double childWeight) {
+    /** 同上，子頁的比例與上限由呼叫端指定，見 {@link WebNode#calculateSum(double, boolean)}。 */
+    public void applyScores(PageScorer scorer, double childWeight, boolean capChildren) {
         Objects.requireNonNull(scorer, "scorer");
         postOrderTraverse(node -> {
             node.setOwnScore(scorer.score(node.getTitle(), node.getBodyText()));
-            node.calculateSum(childWeight);
+            node.calculateSum(childWeight, capChildren);
         });
     }
 

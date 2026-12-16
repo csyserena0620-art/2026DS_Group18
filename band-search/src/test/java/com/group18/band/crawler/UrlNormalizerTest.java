@@ -24,6 +24,16 @@ class UrlNormalizerTest {
     }
 
     @Test
+    void siteGroupsSubdomainsButNotDifferentTaiwaneseCompanies() {
+        assertEquals("kktix.cc", UrlNormalizer.site("https://thewalllivehouse.kktix.cc/"));
+        assertEquals("kktix.cc", UrlNormalizer.site("https://vagabondfest.kktix.cc/"));
+        assertEquals("legacy.com.tw", UrlNormalizer.site("https://www.legacy.com.tw/"));
+        assertEquals("zepp.co.jp", UrlNormalizer.site("https://www.zepp.co.jp/hall/newtaipei"));
+        assertEquals("tixcraft.com", UrlNormalizer.site("https://tixcraft.com/activity"));
+        assertEquals("", UrlNormalizer.site("not a url"));
+    }
+
+    @Test
     void rejectsNonHttpRelativeAndMalformedUrls() {
         assertNull(UrlNormalizer.normalize("mailto:booking@example.org"));
         assertNull(UrlNormalizer.normalize("javascript:void(0)"));

@@ -20,6 +20,7 @@ import java.util.Map;
 public final class KnownBands {
 
     static final String BAND_NAMES = "/band-names.txt";
+    static final String SINGER_NAMES = "/singer-names.txt";
 
     private KnownBands() {
     }
@@ -27,6 +28,15 @@ public final class KnownBands {
     /** 預設的已知名稱：名稱（任何寫法）→ 標準名。 */
     public static Map<String, String> load() {
         return load(BAND_NAMES);
+    }
+
+    /** 華語歌手（{@value #SINGER_NAMES}）；名單很長，只適合用讀音比對。檔案不存在時為空。 */
+    public static List<String> singers() {
+        try (InputStream in = KnownBands.class.getResourceAsStream(SINGER_NAMES)) {
+            return in == null ? List.of() : parseNames(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException("無法讀取歌手名單 " + SINGER_NAMES, e);
+        }
     }
 
     /** @param resource classpath 上的樂團名單；不存在時只用別名字典 */

@@ -37,7 +37,7 @@ final class CrawlHttp {
     private final int timeoutMs;
     private final String userAgent;
     private final long delayMs;
-    private boolean requested;
+    private long nextRequestAt = System.nanoTime();
 
     CrawlHttp(int timeoutMs, String userAgent, long delayMs) {
         this.timeoutMs = timeoutMs;
@@ -45,7 +45,8 @@ final class CrawlHttp {
         this.delayMs = delayMs;
     }
 
-    synchronized Connection.Response get(URI url) throws IOException {
+    /** 可由多個執行緒同時呼叫；同一網站一次一個請求由 {@link Crawler} 控制。 */
+    Connection.Response get(URI url) throws IOException {
         for (int redirects = 0; ; redirects++) {
             CachedRules cached = rulesAt(url);
             if (!cached.rules().allows(url)) {
@@ -106,18 +107,25 @@ final class CrawlHttp {
     }
 
     private Connection.Response request(URI url, boolean followRedirects, int maxBytes) throws IOException {
-        if (requested && delayMs > 0) {
+        if (delayMs > 0) {
             try {
-                Thread.sleep(delayMs);
+                Thread.sleep(Duration.ofNanos(reserveTurn()));
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
                 throw new IOException("等候下一次 HTTP 請求時中斷", exception);
             }
         }
-        requested = true;
         return Jsoup.connect(url.toASCIIString()).timeout(timeoutMs).userAgent(userAgent)
                 .followRedirects(followRedirects).maxBodySize(maxBytes)
                 .ignoreHttpErrors(true).ignoreContentType(true).execute();
+    }
+
+    /** 排到下一個可以送出請求的時間，回傳還要等幾奈秒；請求之間至少隔 delayMs。 */
+    private synchronized long reserveTurn() {
+        long now = System.nanoTime();
+        long wait = Math.max(0, nextRequestAt - now);
+        nextRequestAt = now + wait + Duration.ofMillis(delayMs).toNanos();
+        return wait;
     }
 
     static boolean isSuccess(int status) {

@@ -325,10 +325,10 @@ class ResultsView {
             text: `子頁貢獻 ${formatPoints(children)} 分（${childPercent}%）`,
           }),
         ]),
-        // 計分規則見 docs/plan/golden-cases.md：子頁打五折、每個關鍵字最多算 5 次
+        // 計分規則見 docs/plan/golden-cases.md：子頁打五折且有上限、每個關鍵字最多算 5 次
         el('p', {
           className: 'breakdown__note',
-          text: '子頁分數以一半計入總分；每個關鍵字最多算 5 次，命中次數顯示實際出現次數。',
+          text: '子頁分數以一半計入總分，合計最多算到和自身分數一樣多（至少計入最高分的一個子頁）；每個關鍵字最多算 5 次，命中次數顯示實際出現次數。',
         }),
       ];
     if (total > 0) {

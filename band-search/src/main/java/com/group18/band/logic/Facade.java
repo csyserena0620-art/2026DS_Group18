@@ -63,7 +63,7 @@ public class Facade {
     /** @param extended 延伸模式：另外以外部搜尋結果作為候選網頁 */
     public SearchResult search(String q, int k, boolean extended) {
         QueryParser queryParser = parser.getObject();
-        // 拼字提示（「你是不是要找：…」）：只提示，不改變這次的搜尋結果
+        // 拼錯的樂團名：唸起來差不多就直接修正，其餘提示「你是不是要找：…」
         SpellingAdvisor spelling = new SpellingAdvisor(queryParser, SpellingCorrector.defaults(), spellingSuggester,
                 WeightTable.defaults());
         return distribute(new SearchBandCommand(q, k, queryParser, crawlService, treeBuilder,

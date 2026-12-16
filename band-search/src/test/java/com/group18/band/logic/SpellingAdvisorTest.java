@@ -69,35 +69,35 @@ class SpellingAdvisorTest {
 
     @Test
     void wikipediaSuggestionIsUsedWhenTheDictionaryHasNone() {
-        FakeWikipedia wiki = new FakeWikipedia(suggestion("周杰倫 演唱會"));
+        FakeWikipedia wiki = new FakeWikipedia(suggestion("陳小明 演唱會"));
 
-        assertThat(advisor(wiki).suggest("周杰論 演唱會")).hasValue("周杰倫 演唱會");
+        assertThat(advisor(wiki).suggest("陳小名 演唱會")).hasValue("陳小明 演唱會");
         assertThat(wiki.gets).hasSize(1);
         String url = URLDecoder.decode(wiki.gets.get(0).toString(), StandardCharsets.UTF_8);
-        assertThat(url).contains("srinfo=suggestion").contains("srsearch=周杰論 演唱會");
+        assertThat(url).contains("srinfo=suggestion").contains("srsearch=陳小名 演唱會");
     }
 
     @Test
     void noWikipediaSuggestionMeansNoSuggestion() {
         FakeWikipedia wiki = new FakeWikipedia("""
-                {"query":{"searchinfo":{"totalhits":3},"search":[{"title":"周杰倫"}]}}""");
+                {"query":{"searchinfo":{"totalhits":3},"search":[{"title":"陳小明"}]}}""");
 
-        assertThat(advisor(wiki).suggest("周杰論 演唱會")).isEmpty();
+        assertThat(advisor(wiki).suggest("陳小名 演唱會")).isEmpty();
         assertThat(wiki.gets).hasSize(1);
     }
 
     @Test
     void wikipediaSuggestionTooFarFromTheQueryIsIgnored() {
-        assertThat(advisor(new FakeWikipedia(suggestion("寶可夢 動畫 主題曲"))).suggest("周杰論 演唱會")).isEmpty();
+        assertThat(advisor(new FakeWikipedia(suggestion("寶可夢 動畫 主題曲"))).suggest("陳小名 演唱會")).isEmpty();
         // 和原查詢正規化後相同也不採用
-        assertThat(advisor(new FakeWikipedia(suggestion("周杰論  演唱會"))).suggest("周杰論 演唱會")).isEmpty();
+        assertThat(advisor(new FakeWikipedia(suggestion("陳小名  演唱會"))).suggest("陳小名 演唱會")).isEmpty();
     }
 
     @Test
     void connectionFailureIsIgnoredSilently() {
         FakeWikipedia wiki = new FakeWikipedia(null);
 
-        assertThat(advisor(wiki).suggest("周杰論 演唱會")).isEmpty();
+        assertThat(advisor(wiki).suggest("陳小名 演唱會")).isEmpty();
         assertThat(wiki.gets).hasSize(1);
     }
 
@@ -117,7 +117,7 @@ class SpellingAdvisorTest {
         SpellingAdvisor advisor = new SpellingAdvisor(PARSER, SpellingCorrector.defaults(), SpellingSuggester.NONE,
                 WeightTable.defaults());
 
-        assertThat(advisor.suggest("周杰論 演唱會")).isEmpty();
+        assertThat(advisor.suggest("陳小名 演唱會")).isEmpty();
         assertThat(advisor.suggest("茄子旦")).hasValue("茄子蛋");
     }
 

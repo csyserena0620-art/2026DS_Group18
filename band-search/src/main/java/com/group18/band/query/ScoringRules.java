@@ -12,18 +12,19 @@ import java.util.Locale;
  * @param useSynonyms       是否把同義詞（例如「音樂類型」）算成標準詞（「曲風」）
  * @param childWeight       子頁總分加回母頁時乘上的比例；計畫書為 1
  * @param skipSeedChildren  本身也是種子的子頁不加回母頁
+ * @param capChildren       子頁合計最多只算到和母頁自身一樣多（至少算最高分的一個子頁）；計畫書不設上限
  */
 public record ScoringRules(String name, int defaultWeight, int maxCountedHits, int titleBonusTimes,
                            boolean wholeEnglishWords, boolean useSynonyms, double childWeight,
-                           boolean skipSeedChildren) {
+                           boolean skipSeedChildren, boolean capChildren) {
 
     /** 計畫書第 11–12 頁的規則：其餘詞權重 1、字面比對、不設上限、子頁分數全數加回。 */
     public static final ScoringRules PROPOSAL =
-            new ScoringRules("計畫書基準", 1, Integer.MAX_VALUE, 0, false, false, 1.0, false);
+            new ScoringRules("計畫書基準", 1, Integer.MAX_VALUE, 0, false, false, 1.0, false, false);
 
     /** 依計畫書第 17–18 頁的改善方向調整後的版本（目前預設）。 */
     public static final ScoringRules OPTIMIZED =
-            new ScoringRules("優化版", 3, 5, 2, true, true, 0.5, true);
+            new ScoringRules("優化版", 3, 5, 2, true, true, 0.5, true, true);
 
     /** 依名稱取得：proposal 或 optimized（不分大小寫）。 */
     public static ScoringRules named(String name) {
@@ -38,37 +39,42 @@ public record ScoringRules(String name, int defaultWeight, int maxCountedHits, i
 
     public ScoringRules withName(String newName) {
         return new ScoringRules(newName, defaultWeight, maxCountedHits, titleBonusTimes, wholeEnglishWords,
-                useSynonyms, childWeight, skipSeedChildren);
+                useSynonyms, childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withDefaultWeight(int weight) {
         return new ScoringRules(name, weight, maxCountedHits, titleBonusTimes, wholeEnglishWords, useSynonyms,
-                childWeight, skipSeedChildren);
+                childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withMaxCountedHits(int max) {
         return new ScoringRules(name, defaultWeight, max, titleBonusTimes, wholeEnglishWords, useSynonyms,
-                childWeight, skipSeedChildren);
+                childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withTitleBonusTimes(int times) {
         return new ScoringRules(name, defaultWeight, maxCountedHits, times, wholeEnglishWords, useSynonyms,
-                childWeight, skipSeedChildren);
+                childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withWholeEnglishWords(boolean whole) {
         return new ScoringRules(name, defaultWeight, maxCountedHits, titleBonusTimes, whole, useSynonyms,
-                childWeight, skipSeedChildren);
+                childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withSynonyms(boolean synonyms) {
         return new ScoringRules(name, defaultWeight, maxCountedHits, titleBonusTimes, wholeEnglishWords, synonyms,
-                childWeight, skipSeedChildren);
+                childWeight, skipSeedChildren, capChildren);
     }
 
     public ScoringRules withChildWeight(double weight, boolean skipSeeds) {
         return new ScoringRules(name, defaultWeight, maxCountedHits, titleBonusTimes, wholeEnglishWords,
-                useSynonyms, weight, skipSeeds);
+                useSynonyms, weight, skipSeeds, capChildren);
+    }
+
+    public ScoringRules withCappedChildren(boolean capped) {
+        return new ScoringRules(name, defaultWeight, maxCountedHits, titleBonusTimes, wholeEnglishWords,
+                useSynonyms, childWeight, skipSeedChildren, capped);
     }
 
     public WeightTable weightTable() {

@@ -75,7 +75,7 @@ class FacadeTest {
         SearchResult result = facade.search("樂團", 7);
 
         assertThat(result.query()).isEqualTo("樂團");
-        verify(crawlService).getOrCrawl("https://seed.test/");
+        verify(crawlService).getOrCrawlAll(List.of("https://seed.test/"));
         verify(rankingService).rank(anyList(), any(), eq(7));
     }
 

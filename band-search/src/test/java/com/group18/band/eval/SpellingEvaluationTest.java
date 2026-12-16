@@ -73,7 +73,7 @@ class SpellingEvaluationTest {
         assertThat(outcomes).hasSizeGreaterThanOrEqualTo(15);
         // 守住目前的水準：之後改字典或門檻時，正確率不能變差、誤報不能變多
         assertThat((double) correct / positives).isGreaterThanOrEqualTo(0.95);
-        assertThat(falsePositives).isLessThanOrEqualTo(1);
+        assertThat(falsePositives).isZero();
     }
 
     private static String report(List<Outcome> outcomes, long positives, long correct, long negatives,

@@ -1,6 +1,9 @@
 package com.group18.band.related;
 
+import com.group18.band.crawler.CrawlConfig;
 import com.group18.band.crawler.Crawler;
+import com.group18.band.crawler.FetchException;
+import com.group18.band.crawler.HTMLHandler;
 import com.group18.band.model.CrawlResult;
 import com.group18.band.model.CrawledPage;
 import com.group18.band.model.PageContent;
@@ -47,7 +50,13 @@ class ParallelPageLoaderTest {
         assertThat(first.get(1).pages()).isEmpty();
         assertThat(calls).hasValue(3);
 
-        // 成功的頁面走快取，失敗的頁面重新讀取
+        // 成功的頁面走快取，剛失敗過的頁面暫時不重試
+        assertThat(loader.loadAll(List.of("https://a.test/", "https://bad.test/")).get(1).failedUrls())
+                .containsExactly("https://bad.test/");
+        assertThat(calls).hasValue(3);
+
+        // 失敗超過 10 分鐘後再試一次
+        now.addAndGet(ParallelPageLoader.FAILURE_MEMORY.toNanos());
         loader.loadAll(List.of("https://a.test/", "https://bad.test/"));
         assertThat(calls).hasValue(4);
 
@@ -76,6 +85,33 @@ class ParallelPageLoaderTest {
         assertThat(results.get(0).pages()).hasSize(1);
         assertThat(results.get(1).pages()).isEmpty();
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void pagesReadBeforeTheTimeLimitAreKeptButNotCached() {
+        AtomicInteger rootFetches = new AtomicInteger();
+        Crawler crawler = new Crawler(new HTMLHandler(url -> {
+            if (url.endsWith("/slow")) {
+                try {
+                    Thread.sleep(Duration.ofSeconds(30));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new FetchException("中斷", e);
+                }
+            }
+            rootFetches.incrementAndGet();
+            return "<p>主頁內容</p><a href='/slow'>子頁</a>";
+        }), new CrawlConfig(1, 3, 0, true));
+        ParallelPageLoader loader = new ParallelPageLoader(() -> crawler, 1, Duration.ofMinutes(30),
+                Duration.ofMillis(300), 1);
+
+        CrawlResult result = loader.loadAll(List.of("https://a.test/")).get(0);
+
+        // 子頁沒讀完，主頁仍保留
+        assertThat(result.pages()).extracting(CrawledPage::url).containsExactly("https://a.test/");
+        // 不完整的結果不快取，也不算失敗：下次重新讀取
+        loader.loadAll(List.of("https://a.test/"));
+        assertThat(rootFetches).hasValue(2);
     }
 
     @Test

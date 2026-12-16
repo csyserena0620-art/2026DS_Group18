@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +42,18 @@ class SearchBandCommandRelatedTest {
     @BeforeEach
     void setUp() {
         crawlService = mock(CrawlService.class);
+        // 真正的 getOrCrawlAll 會同時爬；這裡逐一轉給 getOrCrawl，單一種子出錯時回傳讀不到
+        when(crawlService.getOrCrawlAll(anyList())).thenAnswer(call -> {
+            List<CrawlResult> results = new ArrayList<>();
+            for (String seed : call.<List<String>>getArgument(0)) {
+                try {
+                    results.add(crawlService.getOrCrawl(seed));
+                } catch (IllegalStateException e) {
+                    results.add(new CrawlResult(seed, List.of(), List.of(seed)));
+                }
+            }
+            return results;
+        });
         // 種子網站：只談演唱會，完全沒提到寶可夢
         PageContent seedPage = new PageContent(SEED, "演唱會資訊", "本週演唱會與樂團演出", List.of());
         when(crawlService.getOrCrawl(SEED)).thenReturn(
@@ -115,10 +128,104 @@ class SearchBandCommandRelatedTest {
 
         SearchResult result = search("茄子蛋 演唱會", finder);
 
-        // 只用實體＋演出主題搜尋；沒提到茄子蛋的外部頁面不加入
-        assertThat(finderCalls).containsExactly("LIVE [茄子蛋]");
+        // 只用實體＋演出主題搜尋；沒提到茄子蛋的外部頁面不加入。只找到 1 個本人頁面，所以再搜一輪
+        assertThat(finderCalls).containsExactly("LIVE [茄子蛋]", "MUSIC [茄子蛋]");
         assertThat(result.extraSources()).containsExactly("https://w.test/eggplant");
         assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/eggplant", SEED);
+    }
+
+    @Test
+    void secondRoundIsMergedWithoutDuplicatesAndRanksBehindTheFirst() {
+        seedMentions("大港開唱", "演出名單：茄子蛋、告五人");
+        RelatedPageFinder finder = (terms, topic) -> topic == Topic.LIVE
+                ? List.of(page("https://w.test/live?utm_source=x", "現場消息", "茄子蛋 演唱會"))
+                : List.of(page("http://w.test/live", "現場消息（轉址）", "茄子蛋 演唱會"),
+                        page("https://w.test/wiki", "樂團介紹", "茄子蛋 演唱會"),
+                        page("https://w.test/noise", "別的樂團", "演唱會 音樂"));
+
+        SearchResult result = search("茄子蛋 演唱會", finder);
+
+        // 兩輪找到的同一頁（只差追蹤參數與 http／https）只留一筆，沒提到本人的不加入
+        assertThat(result.extraSources()).containsExactly("https://w.test/live?utm_source=x", "https://w.test/wiki");
+        // 內容相同時，第一輪的第 1 名排在第二輪的結果前面
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://w.test/live?utm_source=x", "https://w.test/wiki", SEED);
+    }
+
+    @Test
+    void wikipediaRedirectWithTheOtherScriptInItsTitleIsTheSamePage() {
+        // 「喜相逢」轉址到「茄子蛋」：網址不同，標題只差維基百科後綴的繁簡寫法
+        List<WebTree> pages = List.of(
+                page("https://zh.wikipedia.org/zh-tw/茄子蛋", "茄子蛋 - 維基百科，自由的百科全書", "茄子蛋 演唱會 音樂"),
+                page("https://zh.wikipedia.org/wiki/喜相逢", "茄子蛋 - 维基百科，自由的百科全书", "茄子蛋 演唱會 音樂"),
+                page("https://music.test/band", "茄子蛋", "茄子蛋 演唱會 音樂"));
+        String[] expected = {"https://zh.wikipedia.org/zh-tw/茄子蛋", "https://music.test/band"};
+
+        // 和種子一起排名
+        seedMentions("大港開唱", "演出名單：茄子蛋");
+        assertThat(search("茄子蛋 演唱會", (terms, topic) -> pages).extraSources()).containsExactly(expected);
+
+        // 種子沒命中，只列外部結果（兩個維基網址同分，留哪一個都可以）
+        seedMentions("其他", "今日消息");
+        assertThat(search("茄子蛋 演唱會", (terms, topic) -> pages).results()).hasSize(2)
+                .extracting(RankedPage::url).contains("https://music.test/band");
+    }
+
+    @Test
+    void unknownPersonIsSearchedAsAnEntertainerAndShowbizPagesComeFirst() {
+        // 種子頁剛好提到同名（林郁方）的政治人物；用音樂只找到一則社會新聞
+        seedMentions("大港開唱", "林郁方批評樂團主唱");
+        RelatedPageFinder finder = (terms, topic) -> topic == Topic.ENTERTAINMENT
+                ? List.of(page("https://w.test/actor", "郁方 作品列表", "郁方是台灣女演員，主演多部電影。郁方 郁方"))
+                : List.of(page("https://w.test/news", "郁方談社會案件", "郁方 郁方 郁方 今天到法院旁聽"));
+
+        SearchResult result = search("郁方", finder);
+
+        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://w.test/actor", "https://w.test/news", SEED);
+    }
+
+    @Test
+    void enoughPagesInTheFirstRoundSkipTheSecond() {
+        seedMentions("大港開唱", "演出名單：茄子蛋。演唱會");
+        search("茄子蛋 演唱會", (terms, topic) -> List.of(page("https://w.test/1", "一", "茄子蛋"),
+                page("https://w.test/2", "二", "茄子蛋"), page("https://w.test/3", "三", "茄子蛋")));
+
+        assertThat(finderCalls).containsExactly("LIVE [茄子蛋]");
+    }
+
+    @Test
+    void queriesWithoutAnIntentWordNeverSearchTwiceWithTheSameWords() {
+        seedMentions("大港開唱", "演出名單：茄子蛋");
+        search("茄子蛋", (terms, topic) -> List.of());
+
+        assertThat(finderCalls).containsExactly("MUSIC [茄子蛋]");
+    }
+
+    @Test
+    void failingSecondRoundKeepsTheFirstRoundPages() {
+        seedMentions("大港開唱", "演出名單：茄子蛋。演唱會");
+        SearchResult result = search("茄子蛋 演唱會", (terms, topic) -> {
+            if (topic == Topic.MUSIC) {
+                throw new IllegalStateException("quota");
+            }
+            return List.of(page("https://w.test/1", "茄子蛋", "茄子蛋"));
+        });
+
+        assertThat(result.extraSources()).containsExactly("https://w.test/1");
+    }
+
+    @Test
+    void externalSearchIsNeverCalledMoreThanFourTimes() {
+        List<String> calls = new ArrayList<>();
+        extendedSearch("郁方 演出", (terms, topic) -> {
+            calls.add(topic + " " + terms);
+            return List.of();
+        });
+
+        // 延伸模式第一輪沒找到時不搜第二輪，後面還有三層備援
+        assertThat(calls).hasSizeLessThanOrEqualTo(4);
     }
 
     @Test
@@ -207,7 +314,8 @@ class SearchBandCommandRelatedTest {
 
         SearchResult result = search("寶可夢", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [寶可夢]");
+        // 音樂頁面不到 3 個，又不是名單裡的樂團或歌手：再找一次演藝頁面
+        assertThat(finderCalls).containsExactly("MUSIC [寶可夢]", "ENTERTAINMENT [寶可夢]");
         // 只留下同時提到寶可夢與音樂的頁面；分數高的排前面，名次重新從 1 編號
         assertThat(result.results()).extracting(RankedPage::url)
                 .containsExactly("https://w.test/music", "https://w.test/singer");
@@ -230,17 +338,17 @@ class SearchBandCommandRelatedTest {
         assertThat(result.results()).extracting(RankedPage::url)
                 .containsExactly("https://w.test/music", "https://w.test/game");
         // 使用者關鍵字最多貢獻 10 分：遊戲頁 = 10 + 歌曲 2
-        assertThat(result.results().get(1).totalScore()).isEqualTo(12.0);
+        assertThat(result.results().get(1).ownScore()).isEqualTo(12.0);
     }
 
     @Test
-    void noRelevantExternalPageFallsBackToPopularSeedPagesWithoutWarning() {
+    void noRelevantExternalPageFallsBackToPopularSeedPagesAndSaysSo() {
         RelatedPageFinder finder = (terms, topic) -> List.of(page("https://w.test/game", "zzqqxx", "zzqqxx 只是一串亂碼"));
 
         SearchResult result = search("zzqqxx", finder);
 
         assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
-        assertThat(result.warnings()).isEmpty();
+        assertThat(result.warnings()).containsExactly("找不到和「zzqqxx」相關的內容，以下是推薦的音樂資訊");
     }
 
     @Test
@@ -252,7 +360,7 @@ class SearchBandCommandRelatedTest {
         SearchResult result = search("寶可夢", finder);
 
         assertThat(result.results()).extracting(RankedPage::url).containsExactly(SEED);
-        assertThat(result.warnings()).isEmpty();
+        assertThat(result.warnings()).containsExactly("找不到和「寶可夢」相關的內容，以下是推薦的音樂資訊");
     }
 
     @Test
@@ -286,13 +394,30 @@ class SearchBandCommandRelatedTest {
     }
 
     @Test
-    void musicPagesSkipTheEntertainmentSearch() {
-        RelatedPageFinder finder = (terms, topic) -> List.of(page("https://w.test/song", "郁方", "郁方 的歌曲與專輯"));
+    void fewMusicPagesAboutAnUnknownPersonAreRankedTogetherWithEntertainmentPages() {
+        RelatedPageFinder finder = (terms, topic) -> topic == Topic.MUSIC
+                ? List.of(page("https://w.test/news", "郁方談社會案件",
+                        "郁方 ".repeat(5) + "到法院旁聽。" + "案情".repeat(60) + "延伸閱讀：歌曲 歌手 專輯"))
+                : List.of(page("https://w.test/actor", "郁方 - 百科", "郁方是台灣女演員，主演多部電影與電視劇"));
+
+        SearchResult result = search("郁方", finder);
+
+        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(result.results()).extracting(RankedPage::url)
+                .containsExactly("https://w.test/actor", "https://w.test/news");
+    }
+
+    @Test
+    void enoughMusicPagesSkipTheEntertainmentSearch() {
+        RelatedPageFinder finder = (terms, topic) -> List.of(
+                page("https://w.test/song", "郁方 1", "郁方 的歌曲與專輯 歌手"),
+                page("https://w.test/song2", "郁方 2", "郁方 的歌曲與專輯"),
+                page("https://w.test/song3", "郁方 3", "郁方 的歌曲"));
 
         SearchResult result = search("郁方", finder);
 
         assertThat(finderCalls).containsExactly("MUSIC [郁方]");
-        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/song");
+        assertThat(result.results()).extracting(RankedPage::url).hasSize(3).startsWith("https://w.test/song");
     }
 
     @Test
@@ -306,6 +431,7 @@ class SearchBandCommandRelatedTest {
 
         assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]", "ENTERTAINMENT [郁, 方]");
         assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/fang");
+        assertThat(result.warnings()).containsExactly("找不到完全符合「郁方」的內容，以下只有部分文字相符");
     }
 
     @Test
@@ -359,6 +485,11 @@ class SearchBandCommandRelatedTest {
                 .isEqualTo("https://zh.wikipedia.org/wiki/郁芳");
         assertThat(SearchBandCommand.urlKey("https://a.test/x?q=a+b")).isEqualTo("https://a.test/x?q=a+b");
         assertThat(SearchBandCommand.urlKey("https://a.test/%zz")).isEqualTo("https://a.test/%zz");
+        assertThat(SearchBandCommand.urlKey("http://a.test/x?utm_source=fb&id=7&fbclid=abc#top"))
+                .isEqualTo("https://a.test/x?id=7");
+        assertThat(SearchBandCommand.urlKey("https://a.test/?gclid=1")).isEqualTo("https://a.test");
+        // 參數值裡編碼過的 & 不是分隔符號
+        assertThat(SearchBandCommand.urlKey("https://a.test/x?q=r%26b")).isEqualTo("https://a.test/x?q=r&b");
     }
 
     @Test

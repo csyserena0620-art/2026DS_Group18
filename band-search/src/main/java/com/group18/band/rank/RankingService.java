@@ -13,23 +13,26 @@ import java.util.Set;
 /**
  * 計分、彙總並取前 K 名根頁。負責人：D
  *
- * <p>總分 T(p) = B(p) + {@value WebNode#CHILD_WEIGHT} × Σ T(c)。子頁若本身也是種子（以正規化網址比對），
- * 它保留自己的排名，但分數和命中次數都不再加回母頁，避免同一頁被算兩次。
+ * <p>總分 T(p) = B(p) + {@value WebNode#CHILD_WEIGHT} × 子頁貢獻。子頁貢獻有上限，
+ * 見 {@link WebNode#calculateSum(double, boolean)}。子頁若本身也是種子（同一頁的不同網址寫法也算，
+ * 例如維基百科的 /wiki/ 與 /zh-tw/），它保留自己的排名，但分數和命中次數都不再加回母頁，避免同一頁被算兩次。
  */
 public final class RankingService {
 
     private final double childWeight;
     private final boolean skipSeedChildren;
+    private final boolean capChildren;
 
-    /** 優化版：子頁乘 {@value WebNode#CHILD_WEIGHT}，本身是種子的子頁不加回。 */
+    /** 優化版：子頁乘 {@value WebNode#CHILD_WEIGHT}且有上限，本身是種子的子頁不加回。 */
     public RankingService() {
-        this(WebNode.CHILD_WEIGHT, true);
+        this(WebNode.CHILD_WEIGHT, true, true);
     }
 
-    /** 計畫書基準為 (1.0, false)。 */
-    public RankingService(double childWeight, boolean skipSeedChildren) {
+    /** 計畫書基準為 (1.0, false, false)。 */
+    public RankingService(double childWeight, boolean skipSeedChildren, boolean capChildren) {
         this.childWeight = childWeight;
         this.skipSeedChildren = skipSeedChildren;
+        this.capChildren = capChildren;
     }
 
     public List<RankedPage> rank(List<WebTree> trees, PageScorer scorer, int k) {
@@ -49,7 +52,7 @@ public final class RankingService {
             WebNode root = tree.root();
             tree.postOrderTraverse(node ->
                     node.setCountedInParent(node == root || !seedUrls.contains(key(node.getUrl()))));
-            tree.applyScores(scorer, childWeight);
+            tree.applyScores(scorer, childWeight, capChildren);
             if (root.getSum() > 0) {
                 heap.insert(root);
             }
@@ -75,9 +78,9 @@ public final class RankingService {
         return List.copyOf(results);
     }
 
-    /** 正規化後的網址；無法正規化（例如測試用的短字串）時直接用原字串比對。 */
+    /** 用來比對是否同一頁的網址；無法正規化（例如測試用的短字串）時直接用原字串比對。 */
     private static String key(String url) {
         String normalized = UrlNormalizer.normalize(url);
-        return normalized == null ? url : normalized;
+        return normalized == null ? url : UrlNormalizer.samePageKey(normalized);
     }
 }

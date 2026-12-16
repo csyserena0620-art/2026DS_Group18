@@ -32,7 +32,7 @@ const SAMPLE_RESULTS = [
     rank: 2,
     url: 'https://blow.streetvoice.com/',
     title: 'Blow 吹音樂 - 獨立音樂大小事',
-    totalScore: 13.5,     // 3 + 0.5 × (9 + 6 + 3 + 3)
+    totalScore: 7.5,      // 3 + 0.5 × 9：子頁合計 21 超過自身 3 分，只算最高分的子頁
     ownScore: 3.0,
     hits: { '演唱會': 4, '落日飛車': 3 },
     topChildren: [

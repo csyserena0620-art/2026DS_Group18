@@ -25,6 +25,7 @@ import com.group18.band.related.WikipediaFinder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -94,8 +95,20 @@ public class AppConfig {
     }
 
     @Bean
-    public CrawlService crawlService(Crawler crawler, BandProperties properties) {
-        return new CrawlService(crawler, Duration.ofMinutes(properties.crawl().cacheTtlMinutes()));
+    public CrawlService crawlService(Crawler crawler, BandProperties properties,
+                                     @Value("${band.crawl.search-wait-ms:8000}") long searchWaitMs) {
+        return new CrawlService(crawler, Duration.ofMinutes(properties.crawl().cacheTtlMinutes()),
+                Duration.ofMillis(searchWaitMs));
+    }
+
+    /** live／hybrid 模式啟動後就在背景爬種子，第一次搜尋不用等；fixture 模式讀快照很快，不需要。 */
+    @Bean
+    public ApplicationRunner seedPreloader(CrawlService crawlService, BandProperties properties) {
+        return args -> {
+            if (!"fixture".equals(fetchMode(properties))) {
+                crawlService.preload(properties.seeds());
+            }
+        };
     }
 
     /**
@@ -194,7 +207,7 @@ public class AppConfig {
 
     @Bean
     public RankingService rankingService(ScoringRules rules) {
-        return new RankingService(rules.childWeight(), rules.skipSeedChildren());
+        return new RankingService(rules.childWeight(), rules.skipSeedChildren(), rules.capChildren());
     }
 
     @Bean

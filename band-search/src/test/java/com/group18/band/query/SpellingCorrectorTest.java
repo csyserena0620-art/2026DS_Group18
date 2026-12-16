@@ -101,6 +101,51 @@ class SpellingCorrectorTest {
     }
 
     @Test
+    void namesThatSoundAlikeAreCorrectedWithConfidence() {
+        for (String typo : List.of("搞舞人", "高五仁", "告五仁", "gaowuren", "Gao Wu Ren", "acusefive")) {
+            assertThat(DEFAULTS.correct(typo)).as(typo).hasValueSatisfying(c -> {
+                assertThat(c.suggestion()).isEqualTo("告五人");
+                assertThat(c.soundsAlike()).isTrue();
+            });
+        }
+        // 10 個字母以上的拼音可以打錯 1 個
+        assertThat(suggest("luorifeichee")).isEqualTo("落日飛車");
+    }
+
+    @Test
+    void singersAreCorrectedBySoundOnly() {
+        assertThat(DEFAULTS.correct("田賦爭")).hasValueSatisfying(c -> {
+            assertThat(c.suggestion()).isEqualTo("田馥甄");
+            assertThat(c.soundsAlike()).isTrue();
+        });
+        assertThat(suggest("周杰論", "演唱會")).isEqualTo("周杰倫 演唱會");
+        assertThat(suggest("tianfuzhen")).isEqualTo("田馥甄");
+        // 錯 1 個字但唸起來不同：很可能是另一個人，不猜
+        assertThat(suggest("林俊宏")).isNull();
+        assertThat(suggest("田馥甄")).isNull();
+    }
+
+    @Test
+    void twoCharacterNamesNeedTheExactSoundToBeConfident() {
+        assertThat(DEFAULTS.correct("五佰")).hasValueSatisfying(c -> assertThat(c.soundsAlike()).isTrue());
+        assertThat(DEFAULTS.correct("網飛")).hasValueSatisfying(c -> assertThat(c.soundsAlike()).isFalse());
+    }
+
+    @Test
+    void namesThatOnlyLookAlikeAreSuggestedWithoutConfidence() {
+        for (String typo : List.of("五月雪", "落日車", "美秀集困")) {
+            assertThat(DEFAULTS.correct(typo)).as(typo).hasValueSatisfying(c -> assertThat(c.soundsAlike()).isFalse());
+        }
+    }
+
+    @Test
+    void differentBandsThatSoundTheSameGiveNoConfidentCorrection() {
+        SpellingCorrector corrector = new SpellingCorrector(Map.of("宇宙仁", "宇宙仁", "宇宙人", "宇宙人"));
+        assertThat(corrector.correct("與宙任")).isEmpty();
+        assertThat(corrector.correct("yuzhouren")).isEmpty();
+    }
+
+    @Test
     void singleCharactersAreNeverCorrected() {
         assertThat(DEFAULTS.correct("蛋")).isEmpty();
         assertThat(suggest("車")).isNull();

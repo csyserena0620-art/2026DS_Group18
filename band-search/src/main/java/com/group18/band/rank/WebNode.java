@@ -42,25 +42,34 @@ public final class WebNode {
     }
 
     /**
-     * 假設子節點已算好：sum = ownScore + {@value #CHILD_WEIGHT} × Σ child.sum；totalHits 同樣合併子節點。
+     * 假設子節點已算好：sum = ownScore + {@value #CHILD_WEIGHT} × 子頁貢獻（有上限，見
+     * {@link #calculateSum(double, boolean)}）；totalHits 同樣合併子節點。
      * 標記為不計入母頁的子節點（例如本身也是種子的頁面）不加分數也不加命中次數。
      */
     public void calculateSum() {
-        calculateSum(CHILD_WEIGHT);
+        calculateSum(CHILD_WEIGHT, true);
     }
 
-    /** 同 {@link #calculateSum()}，但子頁比例由呼叫端指定；計畫書的 T(p) = B(p) + Σ T(c) 即 childWeight = 1。 */
-    public void calculateSum(double childWeight) {
+    /**
+     * 同 {@link #calculateSum()}，但子頁的計算方式由呼叫端指定；計畫書的 T(p) = B(p) + Σ T(c) 即 (1, false)。
+     *
+     * <p>capChildren 為 true 時，所有子頁合計最多只算到和母頁自身一樣多，避免只是順帶提到關鍵字的首頁靠很多子頁衝高；
+     * 但至少會算最高分的那一個子頁，首頁沒有（或幾乎沒有）關鍵字、內容都在子頁的網站才不會消失。
+     * 也就是 子頁貢獻 = max(min(Σ child.sum, ownScore), max child.sum)。
+     */
+    public void calculateSum(double childWeight, boolean capChildren) {
         double childSum = 0;
+        double bestChild = 0;
         Map<String, Integer> hits = new HashMap<>(ownHits);
         for (WebNode child : children) {
             if (!child.countedInParent) {
                 continue;
             }
             childSum += child.sum;
+            bestChild = Math.max(bestChild, child.sum);
             child.totalHits.forEach((keyword, count) -> hits.merge(keyword, count, Integer::sum));
         }
-        sum = ownScore + childWeight * childSum;
+        sum = ownScore + childWeight * (capChildren ? Math.max(Math.min(childSum, ownScore), bestChild) : childSum);
         totalHits = Map.copyOf(hits);
     }
 

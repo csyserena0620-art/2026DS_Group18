@@ -74,6 +74,9 @@ class RankingEvaluationTest {
                     .withMaxCountedHits(5).withChildWeight(1.0, true).withName("+種子子頁不加回"),
             ScoringRules.PROPOSAL.withSynonyms(true).withWholeEnglishWords(true).withDefaultWeight(3)
                     .withMaxCountedHits(5).withChildWeight(0.5, true).withName("+子頁乘 0.5"),
+            ScoringRules.PROPOSAL.withSynonyms(true).withWholeEnglishWords(true).withDefaultWeight(3)
+                    .withMaxCountedHits(5).withChildWeight(0.5, true).withCappedChildren(true)
+                    .withName("+子頁加分上限"),
             ScoringRules.OPTIMIZED.withName("+標題加分（優化版）"),
             ScoringRules.OPTIMIZED.withName(IntentStep.NAME));
 
@@ -87,16 +90,14 @@ class RankingEvaluationTest {
         static final LocalDate SNAPSHOT_DATE = LocalDate.of(2026, 12, 9);
     }
 
-    /** 找演唱會時，每棵樹根頁本身的日期狀態（與 SearchBandCommand 相同）。 */
+    /** 每棵樹根頁本身的命中次數，以及找演唱會時的日期狀態（與 SearchBandCommand 相同）。 */
     static Map<String, PageSignals> freshnessSignals(List<WebTree> trees, QueryIntent intent) {
         Map<String, PageSignals> signals = new LinkedHashMap<>();
-        if (intent.intent() != SearchIntent.LIVE) {
-            return signals;
-        }
         for (WebTree tree : trees) {
             String text = tree.root().getTitle() + "\n" + tree.root().getBodyText();
-            signals.put(tree.root().getUrl(),
-                    new PageSignals(null, EventDates.assess(text, IntentStep.SNAPSHOT_DATE)));
+            EventDates.Freshness freshness = intent.intent() == SearchIntent.LIVE
+                    ? EventDates.assess(text, IntentStep.SNAPSHOT_DATE) : EventDates.Freshness.NONE;
+            signals.put(tree.root().getUrl(), new PageSignals(null, freshness, tree.root().getOwnHits()));
         }
         return signals;
     }
@@ -187,7 +188,8 @@ class RankingEvaluationTest {
     static Outcome evaluate(ScoringRules rules, EvalQuery query) {
         QueryParser parser = rules.queryParser();
         Scorer scorer = rules.scorer();
-        RankingService ranking = new RankingService(rules.childWeight(), rules.skipSeedChildren());
+        RankingService ranking = new RankingService(rules.childWeight(), rules.skipSeedChildren(),
+                rules.capChildren());
         WebTreeBuilder builder = new WebTreeBuilder();
 
         List<WebTree> trees = new ArrayList<>();
@@ -204,7 +206,7 @@ class RankingEvaluationTest {
             List<RankedPage> all = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords),
                     Math.max(TOP_K, trees.size()));
             QueryIntent intent = QueryIntent.analyze(keywords, WeightTable.defaults());
-            autoSearch = !IntentStep.RANKER.coversEntity(all, intent);
+            autoSearch = !IntentStep.RANKER.coversEntity(all, intent, freshnessSignals(trees, intent));
             ranked = IntentStep.RANKER.rerank(all, intent, TOP_K, freshnessSignals(trees, intent));
         } else {
             ranked = ranking.rank(trees, (title, body) -> scorer.score(title, body, keywords), TOP_K);

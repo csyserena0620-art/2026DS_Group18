@@ -5,11 +5,17 @@ import com.group18.band.model.CrawledPage;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,6 +98,89 @@ class CrawlerTest {
 
         assertEquals(List.of(ROOT, A), urls(crawler.crawl(ROOT)));
         assertTrue(times.get(1) - times.get(0) >= TimeUnit.MILLISECONDS.toNanos(delayMs));
+    }
+
+    @Test
+    void sameSiteIsReadOnePageAtATimeWithTheDelayAndRootsComeFirst() throws Exception {
+        long delayMs = 20;
+        List<String> order = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger reading = new AtomicInteger();
+        AtomicLong lastEnd = new AtomicLong();
+        AtomicBoolean broken = new AtomicBoolean();
+        Crawler crawler = new Crawler(new HTMLHandler(url -> {
+            long sinceLast = System.nanoTime() - lastEnd.get();
+            if (reading.incrementAndGet() > 1
+                    || (!order.isEmpty() && sinceLast < TimeUnit.MILLISECONDS.toNanos(delayMs))) {
+                broken.set(true);
+            }
+            order.add(url);
+            try {
+                Thread.sleep(30);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            reading.decrementAndGet();
+            lastEnd.set(System.nanoTime());
+            return links("/child");
+        }), new CrawlConfig(1, 2, delayMs, true));
+
+        // 不同子網域（a.band.test、b.band.test）視為同一個網站
+        List<Thread> threads = new ArrayList<>();
+        for (String name : List.of("a", "b", "c")) {
+            threads.add(Thread.startVirtualThread(() -> crawler.crawl("https://" + name + ".band.test/")));
+        }
+        for (Thread thread : threads) {
+            thread.join();
+        }
+
+        assertFalse(broken.get(), "同一網站不能同時讀取，且要保持間隔");
+        assertEquals(6, order.size());
+        assertTrue(order.subList(0, 3).stream().noneMatch(url -> url.endsWith("/child")), order.toString());
+    }
+
+    @Test
+    void stopsWhenTheSiteKeepsRefusing() {
+        String[] refused = IntStream.range(0, 40).mapToObj(i -> "/detail/" + i).toArray(String[]::new);
+        CrawlResult result = crawler(Map.of(ROOT, links(refused)), 1, 15).crawl(ROOT);
+
+        assertEquals(List.of(ROOT), urls(result));
+        assertEquals(Crawler.MAX_CONSECUTIVE_FAILURES, result.failedUrls().size());
+        assertEquals(1 + Crawler.MAX_CONSECUTIVE_FAILURES, requests.size());
+    }
+
+    @Test
+    void pageRedirectedToAnAlreadyReadPageIsNotCountedTwice() {
+        String band = ROOT + "band";
+        Crawler crawler = crawler(Map.of(
+                band, canonical("/band", "樂團") + links("/alias", "/song", "/"),
+                // /alias 重新導向到 /band：內容相同，正式網址是 /band
+                ROOT + "alias", canonical("/band", "樂團（別名）"),
+                // 每一頁的正式網址都寫成首頁的網站：標題不同就保留
+                ROOT, canonical("/", "首頁"),
+                ROOT + "song", canonical("/", "歌曲")), 1, 15);
+
+        CrawlResult result = crawler.crawl(band);
+
+        assertEquals(List.of(band, ROOT + "song", ROOT), urls(result));
+        assertTrue(result.failedUrls().isEmpty());
+    }
+
+    private static String canonical(String href, String title) {
+        return "<head><title>" + title + "</title><link rel=\"canonical\" href=\"" + href + "\"></head>";
+    }
+
+    @Test
+    void readsVariantsOfTheSamePageOnlyOnce() {
+        String wiki = "https://zh.wikipedia.org";
+        String root = wiki + "/zh-tw/%E5%91%8A%E4%BA%94%E4%BA%BA";
+        String song = wiki + "/wiki/%E6%AD%8C";
+        Crawler crawler = crawler(Map.of(
+                root, links("/wiki/%E5%91%8A%E4%BA%94%E4%BA%BA", "/zh-hk/%e5%91%8a%E4%BA%94%E4%BA%BA", song,
+                        "/zh-tw/%E6%AD%8C", "/wiki/%E6%AD%8C?utm_source=x"),
+                song, links()), 1, 15);
+
+        assertEquals(List.of(root, song), urls(crawler.crawl(root)));
+        assertEquals(List.of(root, song), requests);
     }
 
     private Crawler crawler(Map<String, String> html, int maxDepth, int maxPages) {

@@ -72,7 +72,8 @@ band-search/
 瀏覽器 ui.js ──Mediator──▶ viewControl.js ──GET /api/search?q=...&k=10──▶ SearchController
   ▶ Facade.search(q, k) ▶ distribute(new SearchBandCommand(...)) ▶ execute():
      1. QueryParser.parse(q)                       → ParsedQuery（OrderedList 排序、去重、套權重）
-     2. for 每個種子網址：CrawlService.getOrCrawl(seed) → CrawlResult（BFS + CrawlQueue，已快取）
+     2. CrawlService.getOrCrawlAll(seeds) → List<CrawlResult>（BFS + CrawlQueue，已快取；不同網站同時爬，同一網站一次一頁並保持間隔，
+        最多等 band.crawl.search-wait-ms，沒爬完的在背景繼續）
      3. WebTreeBuilder.build(crawlResult)          → 每個種子一棵 WebTree（每次查詢都新建，不共用可變狀態）
      4. RankingService.rank(trees, text -> scorer.score(text, keywords), k)
           ├ WebTree.postOrderTraverse：先算子節點，再 WebNode.calculateSum()
@@ -125,7 +126,7 @@ public record RankedPage(int rank, String url, String title, double totalScore, 
 
 /**
  * extraSources：外部搜尋另外加入的候選網址（沒有時為空清單）。
- * suggestedQuery：樂團名疑似拼錯時建議的查詢（例如「落日飛車 演唱會」），只提示、不影響這次的 results；
+ * suggestedQuery：樂團名疑似拼錯時建議的查詢（例如「落日飛車 演唱會」），只提示、不影響這次的 results（唸起來差不多的會直接修正，此欄為 null）；
  * 沒有建議時為 null。另有 4 個參數（無 extraSources、無建議）與 5 個參數（無建議）的建構子。
  */
 public record SearchResult(String query, List<Keyword> keywords, List<RankedPage> results, List<String> warnings,
@@ -184,6 +185,8 @@ public final class Crawler {
 public final class CrawlService {
     CrawlService(Crawler crawler, Duration cacheTtl);
     CrawlResult getOrCrawl(String rootUrl);                    // 執行緒安全的記憶體快取
+    List<CrawlResult> getOrCrawlAll(List<String> rootUrls);    // 同時爬，有時間上限，先回傳已讀到的部分
+    void preload(List<String> rootUrls);                       // live／hybrid 啟動時在背景先爬
     void clear();
 }
 ```
@@ -239,7 +242,7 @@ public final class WebNode {
     WebNode(String url, String title, String bodyText);
     void addChild(WebNode child);
     void setOwnScore(ScoreDetail d);       // 寫入 ownScore、ownHits
-    void calculateSum();                   // sum = ownScore + 0.5 × Σ child.sum；totalHits 同樣合併子節點；
+    void calculateSum();                   // sum = ownScore + 0.5 × 子頁貢獻（有上限，見 golden-cases.md）；totalHits 同樣合併子節點；
                                            // countedInParent = false 的子節點（本身是種子）不加分也不加命中
     // getters：url, title, bodyText, children, ownScore, ownHits, sum, totalHits
 }
@@ -339,7 +342,12 @@ public final class RecommendCommand extends AbstractCommand<Recommendation> { ..
 }
 ```
 
-拼錯樂團名時（例如 `q=落日非車 演唱會`），結果照原查詢排名，另外附上 `"suggestedQuery": "落日飛車 演唱會"`，
+拼錯樂團名時分兩種情況：
+
+- 唸起來差不多（同音、聲調不同、ㄓㄗ／ㄣㄥ 等相近音，或直接打拼音），例如 `q=落日非車 演唱會`：直接用「落日飛車 演唱會」搜尋，
+  `keywords` 與 `results` 是修正後的，`query` 仍是原輸入，並在 `warnings` 說明；`suggestedQuery` 為 null。
+  查詢加了雙引號、或原本的字真的出現在指定網頁時不自動修正。
+- 沒有把握（例如 `q=五月雪`）：結果照原查詢排名，另外附上 `"suggestedQuery": "五月天"`，
 前端在結果上方顯示「你是不是要找：落日飛車 演唱會」，點了就用建議的查詢重新搜尋。
 
 ## 8. 設定檔（`application.properties`）
