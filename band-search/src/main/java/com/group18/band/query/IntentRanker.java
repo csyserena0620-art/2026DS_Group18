@@ -92,7 +92,7 @@ public final class IntentRanker {
 
     /**
      * 乘上倍數後重新排序，取前 k 名並重新編號；同分時保留原本的名次順序。
-     * 回傳的 totalScore 是調整後的分數（四捨五入到小數兩位），ownScore 與 hits 不變。
+     * 回傳的 totalScore 是調整後的分數（四捨五入到小數兩位），ownScore、baseScore 與 hits 不變。
      */
     public List<RankedPage> rerank(List<RankedPage> pages, QueryIntent intent, int k) {
         return rerank(pages, intent, k, Map.of());
@@ -117,7 +117,7 @@ public final class IntentRanker {
             }
             RankedPage p = s.page();
             result.add(new RankedPage(result.size() + 1, p.url(), p.title(), s.score(), p.ownScore(), p.hits(),
-                    p.topChildren()));
+                    p.topChildren(), p.baseScore()));
         }
         return List.copyOf(result);
     }

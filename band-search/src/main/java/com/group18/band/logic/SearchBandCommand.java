@@ -514,7 +514,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             // 同一頁的不同網址（例如鏡像站）標題相同，只留分數最高的那一筆
             if (mentionsQuery && mentionsTopic && isFirstOccurrence(page, seenUrls, seenTitles)) {
                 relevant.add(new RankedPage(relevant.size() + 1, page.url(), page.title(), page.totalScore(),
-                        page.ownScore(), page.hits(), page.topChildren()));
+                        page.ownScore(), page.hits(), page.topChildren(), page.baseScore()));
             }
         }
         return List.copyOf(relevant);

@@ -865,6 +865,7 @@ a:hover { color: var(--cream); }
 }
 .breakdown__own { background: var(--red); }
 .breakdown__children { background: var(--gold-deep); }
+.breakdown__bonus { background: var(--ink); }
 .breakdown__legend {
   list-style: none;
   margin: 8px 0 12px;
@@ -884,6 +885,7 @@ a:hover { color: var(--cream); }
 }
 .breakdown__item--own::before { background: var(--red); }
 .breakdown__item--children::before { background: var(--gold-deep); }
+.breakdown__item--bonus::before { background: var(--ink); }
 
 .card__children {
   margin: 0 0 12px;

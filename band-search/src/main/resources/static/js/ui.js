@@ -66,17 +66,28 @@ const formatScore = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(1) : 
 /** 分數明細用：整數不帶小數（20），其餘保留一位（12.5）。 */
 const formatPoints = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
+/** 四捨五入到小數一位，和畫面上顯示的精度一致。 */
+const roundPoint = (n) => Math.round(n * 10) / 10;
+
 /**
- * 總分拆成自身與子頁貢獻；子頁貢獻 = totalScore - ownScore。
- * 百分比四捨五入後由子頁補足，兩者加起來一定是 100%。
+ * 總分拆成自身、子頁貢獻與倍率加成：
+ * 子頁貢獻 = baseScore - ownScore；倍率加成 = totalScore - baseScore，倍率小於 1 時為負數。
+ * 三項都用顯示的精度相減，加起來一定等於畫面上的總分。
+ * 比例條以總分為 100%；被扣分時改以倍率前的總分為 100%，只畫自身與子頁。
  */
 function scoreBreakdown(page) {
-  const total = Math.max(0, Number(page.totalScore) || 0);
-  const own = Math.min(total, Math.max(0, Number(page.ownScore) || 0));
-  const children = Math.round((total - own) * 10) / 10;
-  if (total === 0) return { total, own, children, ownPercent: 0, childPercent: 0 };
-  const ownPercent = Math.round((own / total) * 100);
-  return { total, own, children, ownPercent, childPercent: 100 - ownPercent };
+  const points = (n) => Math.max(0, roundPoint(Number(n) || 0));
+  const total = points(page.totalScore);
+  const base = page.baseScore == null ? total : points(page.baseScore);
+  const own = Math.min(base, points(page.ownScore));
+  const children = roundPoint(base - own);
+  const bonus = roundPoint(total - base);
+  const multiplier = base === 0 ? 1 : Number(page.totalScore) / Number(page.baseScore ?? page.totalScore);
+  const whole = Math.max(total, base);
+  if (whole === 0) return { total, own, children, bonus, multiplier, ownPercent: 0, childPercent: 0, bonusPercent: 0 };
+  const ownPercent = Math.round((own / whole) * 100);
+  const childPercent = bonus > 0 ? Math.round((children / whole) * 100) : 100 - ownPercent;
+  return { total, own, children, bonus, multiplier, ownPercent, childPercent, bonusPercent: 100 - ownPercent - childPercent };
 }
 
 let detailsSerial = 0;
@@ -306,34 +317,45 @@ class ResultsView {
    */
   #scoreDetails(page, childSection) {
     const id = `score-details-${++detailsSerial}`;
-    const { total, own, children, ownPercent, childPercent } = scoreBreakdown(page);
+    const {
+      total, own, children, bonus, multiplier, ownPercent, childPercent, bonusPercent,
+    } = scoreBreakdown(page);
+    // 被扣分時各項不是總分的一部分，不標百分比
+    const share = (percent) => (bonus < 0 ? '' : `（${percent}%）`);
+    const factor = `×${Number(multiplier.toFixed(2))}`;
+    const bonusText = bonus < 0
+      ? `倍率扣分 ${factor}：−${formatPoints(-bonus)} 分`
+      : `倍率加成 ${factor}：${bonus > 0 ? '+' : ''}${formatPoints(bonus)} 分${share(bonusPercent)}`;
 
     const summary = total === 0
       ? [el('p', { className: 'breakdown__empty', text: '無分數可分配' })]
       : [
         el('div', {
           className: 'breakdown__bar',
-          attrs: { role: 'img', 'aria-label': `自身占 ${ownPercent}%，子頁貢獻占 ${childPercent}%` },
+          attrs: { role: 'img', 'aria-label': `自身占 ${ownPercent}%，子頁貢獻占 ${childPercent}%，倍率加成占 ${bonusPercent}%` },
         }, [
           el('span', { className: 'breakdown__own' }),
           el('span', { className: 'breakdown__children' }),
+          el('span', { className: 'breakdown__bonus' }),
         ]),
         el('ul', { className: 'breakdown__legend' }, [
-          el('li', { className: 'breakdown__item breakdown__item--own', text: `自身 ${formatPoints(own)} 分（${ownPercent}%）` }),
+          el('li', { className: 'breakdown__item breakdown__item--own', text: `自身 ${formatPoints(own)} 分${share(ownPercent)}` }),
           el('li', {
             className: 'breakdown__item breakdown__item--children',
-            text: `子頁貢獻 ${formatPoints(children)} 分（${childPercent}%）`,
+            text: `子頁貢獻 ${formatPoints(children)} 分${share(childPercent)}`,
           }),
+          el('li', { className: 'breakdown__item breakdown__item--bonus', text: bonusText }),
         ]),
         // 計分規則見 docs/plan/golden-cases.md：子頁打五折且有上限、每個關鍵字最多算 5 次
         el('p', {
           className: 'breakdown__note',
-          text: '子頁分數以一半計入總分，合計最多算到和自身分數一樣多（至少計入最高分的一個子頁）；每個關鍵字最多算 5 次，命中次數顯示實際出現次數。',
+          text: '子頁分數以一半計入總分，合計最多算到和自身分數一樣多（至少計入最高分的一個子頁）；每個關鍵字最多算 5 次，命中次數顯示實際出現次數。倍率依搜尋意圖、網站與網路搜尋名次調整。',
         }),
       ];
     if (total > 0) {
       summary[0].children[0].style.width = `${ownPercent}%`;
       summary[0].children[1].style.width = `${childPercent}%`;
+      summary[0].children[2].style.width = `${bonusPercent}%`;
     }
 
     const inner = el('div', { className: 'breakdown' }, [
