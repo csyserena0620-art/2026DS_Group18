@@ -91,7 +91,16 @@ class SearchForm {
     this.submitButton = root.querySelector('#search-button');
     this.extendedBox = root.querySelector('#extended');
 
-    this.input.addEventListener('input', () => this.input.setCustomValidity(''));
+    this.wordButtons = [...root.querySelectorAll('[data-word]')];
+
+    this.input.addEventListener('input', () => {
+      this.input.setCustomValidity('');
+      this.#syncWords();
+    });
+    // 分類膠帶：把關鍵字加進搜尋框，再點一次拿掉；不會直接送出，方便再補樂團名
+    this.wordButtons.forEach((button) => {
+      button.addEventListener('click', () => this.#toggleWord(button.dataset.word));
+    });
     // 範例查詢：屬於搜尋表單自己的按鈕，點了直接帶入並搜尋
     root.querySelectorAll('[data-example]').forEach((chip) => {
       chip.addEventListener('click', () => this.setQueryAndSubmit(chip.dataset.example));
@@ -100,6 +109,25 @@ class SearchForm {
       e.preventDefault();
       this.submit();
     });
+  }
+
+  #words() {
+    return this.input.value.split(/\s+/).filter(Boolean);
+  }
+
+  #toggleWord(word) {
+    const words = this.#words();
+    const next = words.includes(word) ? words.filter((w) => w !== word) : [...words, word];
+    this.input.value = next.join(' ');
+    this.input.setCustomValidity('');
+    this.#syncWords();
+    this.input.focus();
+  }
+
+  /** 膠帶的選取狀態永遠跟著搜尋框的內容走。 */
+  #syncWords() {
+    const words = this.#words();
+    this.wordButtons.forEach((b) => b.setAttribute('aria-pressed', String(words.includes(b.dataset.word))));
   }
 
   submit() {
@@ -120,6 +148,7 @@ class SearchForm {
   setQueryAndSubmit(query) {
     this.input.value = String(query ?? '');
     this.input.setCustomValidity('');
+    this.#syncWords();
     this.submit();
   }
 
@@ -147,9 +176,11 @@ class ResultsView {
     this.list.replaceChildren();
   }
 
-  /** 把結果區捲到畫面中（探索面板展開時結果在下方）。 */
+  /** 把結果區捲到畫面中（結果在音箱頭與探索面板下方）。 */
   reveal() {
-    this.status.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const target = this.warnings.childElementCount > 0 ? this.warnings : this.status;   // 拼字提示與警告也要看得到
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
 
   showLoading(q) {
@@ -475,6 +506,33 @@ class ExplorePanel {
   }
 }
 
+// ---------- 舞台道具 ----------
+
+/** 有專屬來源網頁的樂團（application.properties 的種子網址），點了一定查得到內容。 */
+const FEATURED_BANDS = ['落日飛車', '草東沒有派對', '滅火器', '告五人', '大象體操'];
+const SURPRISE_TOPICS = ['演唱會', '成名曲', '曲風'];
+
+const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
+
+/** 拍立得「今日樂團」每天換一團；錄音帶隨機組一個查詢。 */
+class StageProps {
+  constructor(root) {
+    const now = new Date();
+    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const daily = FEATURED_BANDS[day % FEATURED_BANDS.length];
+    root.querySelector('[data-daily-name]').textContent = daily;
+
+    root.querySelector('[data-pick="daily"]').addEventListener('click', () => this.#pick(daily));
+    root.querySelector('[data-pick="surprise"]').addEventListener('click', () => {
+      this.#pick(`${pickRandom(FEATURED_BANDS)} ${pickRandom(SURPRISE_TOPICS)}`);
+    });
+  }
+
+  #pick(query) {
+    mediator.notify('stageProps', Events.PICK_APPLY, { query });
+  }
+}
+
 // ---------- 組裝 ----------
 
 function init() {
@@ -489,6 +547,8 @@ function init() {
     panel: document.getElementById('explore-panel'),
     toggleButton: document.getElementById('explore-button'),
   }));
+
+  mediator.register('stageProps', new StageProps(document.getElementById('stage-props')));
 
   if (viewControl.isMock) document.getElementById('mock-badge').hidden = false;
 }
