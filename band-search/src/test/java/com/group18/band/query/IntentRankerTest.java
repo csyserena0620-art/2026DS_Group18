@@ -34,6 +34,8 @@ class IntentRankerTest {
         // 15 × 1.5（標題有本人）；分數改成調整後的分數，ownScore 不變
         assertThat(ranked.get(0).totalScore()).isEqualTo(22.5);
         assertThat(ranked.get(0).ownScore()).isEqualTo(15.0);
+        // 倍率前的總分保留下來，前端才能把倍率加成和子頁貢獻分開
+        assertThat(ranked.get(0).baseScore()).isEqualTo(15.0);
     }
 
     @Test

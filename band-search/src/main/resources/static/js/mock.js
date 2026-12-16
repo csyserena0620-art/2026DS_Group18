@@ -23,7 +23,8 @@ const SAMPLE_RESULTS = [
     rank: 1,
     url: 'https://zh.wikipedia.org/zh-tw/落日飛車',
     title: '落日飛車 - 維基百科',
-    totalScore: 21.0,     // 15 + 0.5 × 12
+    totalScore: 31.5,     // 21 × 1.5（標題就是這個樂團）
+    baseScore: 21.0,      // 15 + 0.5 × 12
     ownScore: 15.0,       // 演唱會 1×3 + 落日飛車 2×3 + 標題含落日飛車 2×3
     hits: { '演唱會': 6, '落日飛車': 7 },
     topChildren: [{ url: 'https://zh.wikipedia.org/zh-tw/xxx', title: '某子頁', totalScore: 12.0 }],
@@ -46,7 +47,8 @@ const SAMPLE_RESULTS = [
     rank: 3,
     url: 'https://example.com/a-very-long-path/that-should-wrap-on-mobile-screens/without-breaking-layout?x=1',
     title: '<img src=x onerror=alert(1)> 標題含 HTML 也只會顯示成文字',
-    totalScore: 4.5,      // 3 + 0.5 × 3
+    totalScore: 2.25,     // 4.5 × 0.5（沒提到樂團名）
+    baseScore: 4.5,       // 3 + 0.5 × 3
     ownScore: 3.0,
     hits: { '演唱會': 1 },
     topChildren: [{ url: 'javascript:alert(1)', title: '非 http 網址（不應變成連結）', totalScore: 3.0 }],

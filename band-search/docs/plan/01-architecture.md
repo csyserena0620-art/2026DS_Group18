@@ -120,9 +120,12 @@ public record ScoreDetail(double score, Map<String, Integer> hits) {}
 
 public record ChildLink(String url, String title, double totalScore) {}
 
-/** hits 為整棵子樹的命中次數加總；topChildren 最多 3 筆、總分 > 0、依總分遞減 */
+/**
+ * hits 為整棵子樹的命中次數加總；topChildren 最多 3 筆、總分 > 0、依總分遞減。
+ * baseScore 為套用意圖倍率前的總分，totalScore = baseScore × 倍率；另有 7 個參數（無倍率）的建構子。
+ */
 public record RankedPage(int rank, String url, String title, double totalScore, double ownScore,
-                         Map<String, Integer> hits, List<ChildLink> topChildren) {}
+                         Map<String, Integer> hits, List<ChildLink> topChildren, double baseScore) {}
 
 /**
  * extraSources：外部搜尋另外加入的候選網址（沒有時為空清單）。
@@ -330,7 +333,8 @@ public final class RecommendCommand extends AbstractCommand<Recommendation> { ..
       "rank": 1,
       "url": "https://zh.wikipedia.org/zh-tw/落日飛車",
       "title": "落日飛車 - 維基百科",
-      "totalScore": 25.0,
+      "totalScore": 15.75,
+      "baseScore": 10.5,
       "ownScore": 5.0,
       "hits": {"演唱會": 6, "落日飛車": 7},
       "topChildren": [{"url": "https://zh.wikipedia.org/zh-tw/xxx", "title": "某子頁", "totalScore": 11.0}]
