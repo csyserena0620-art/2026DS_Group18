@@ -1,6 +1,7 @@
 package com.group18.band.logic;
 
 import com.group18.band.query.EditDistance;
+import com.group18.band.query.KnownEntertainers;
 import com.group18.band.query.Pronunciation;
 import com.group18.band.query.QueryParser;
 import com.group18.band.query.SearchIntent;
@@ -60,8 +61,9 @@ public final class SpellingAdvisor {
         if (terms == null || terms.isEmpty()) {
             return Optional.empty();
         }
-        // 同義詞表裡的詞（例如簡體或英文別名）本身就是正確的寫法，不修正
-        Predicate<String> isCandidate = term -> isEntity(term) && parser.canonical(term).equals(term);
+        // 同義詞表裡的詞（例如簡體或英文別名）與已知的演藝人員本身就是正確的寫法，不修正
+        Predicate<String> isCandidate = term -> isEntity(term) && parser.canonical(term).equals(term)
+                && !KnownEntertainers.isKnown(term);
         Optional<SpellingCorrector.Suggestion> own = corrector.suggest(terms, isCandidate);
         if (own.isPresent()) {
             SpellingCorrector.Suggestion suggestion = own.get();

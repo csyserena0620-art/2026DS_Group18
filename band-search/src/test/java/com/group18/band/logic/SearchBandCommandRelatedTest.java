@@ -173,15 +173,15 @@ class SearchBandCommandRelatedTest {
 
     @Test
     void unknownPersonIsSearchedAsAnEntertainerAndShowbizPagesComeFirst() {
-        // 種子頁剛好提到同名（林郁方）的政治人物；用音樂只找到一則社會新聞
-        seedMentions("大港開唱", "林郁方批評樂團主唱");
+        // 種子頁剛好提到同名（林郁安）的政治人物；用音樂只找到一則社會新聞
+        seedMentions("大港開唱", "林郁安批評樂團主唱");
         RelatedPageFinder finder = (terms, topic) -> topic == Topic.ENTERTAINMENT
-                ? List.of(page("https://w.test/actor", "郁方 作品列表", "郁方是台灣女演員，主演多部電影。郁方 郁方"))
-                : List.of(page("https://w.test/news", "郁方談社會案件", "郁方 郁方 郁方 今天到法院旁聽"));
+                ? List.of(page("https://w.test/actor", "郁安 作品列表", "郁安是台灣女演員，主演多部電影。郁安 郁安"))
+                : List.of(page("https://w.test/news", "郁安談社會案件", "郁安 郁安 郁安 今天到法院旁聽"));
 
-        SearchResult result = search("郁方", finder);
+        SearchResult result = search("郁安", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(finderCalls).containsExactly("MUSIC [郁安]", "ENTERTAINMENT [郁安]");
         assertThat(result.results()).extracting(RankedPage::url)
                 .containsExactly("https://w.test/actor", "https://w.test/news", SEED);
     }
@@ -219,7 +219,7 @@ class SearchBandCommandRelatedTest {
     @Test
     void externalSearchIsNeverCalledMoreThanFourTimes() {
         List<String> calls = new ArrayList<>();
-        extendedSearch("郁方 演出", (terms, topic) -> {
+        extendedSearch("郁安 演出", (terms, topic) -> {
             calls.add(topic + " " + terms);
             return List.of();
         });
@@ -382,27 +382,27 @@ class SearchBandCommandRelatedTest {
     @Test
     void entertainmentPagesAreTheSecondChoiceWhenNoMusicPageMatches() {
         RelatedPageFinder finder = (terms, topic) -> topic == Topic.MUSIC
-                ? List.of(page("https://w.test/news", "新聞", "郁方 今天的新聞"))
-                : List.of(page("https://w.test/actor", "郁方", "郁方是台灣女演員，出道多年"),
-                        page("https://w.test/food", "美食", "郁方 喜歡的餐廳"));
+                ? List.of(page("https://w.test/news", "新聞", "郁安 今天的新聞"))
+                : List.of(page("https://w.test/actor", "郁安", "郁安是台灣女演員，出道多年"),
+                        page("https://w.test/food", "美食", "郁安 喜歡的餐廳"));
 
-        SearchResult result = search("郁方", finder);
+        SearchResult result = search("郁安", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(finderCalls).containsExactly("MUSIC [郁安]", "ENTERTAINMENT [郁安]");
         assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/actor");
-        assertThat(result.results().get(0).hits()).containsKeys("郁方", "演員", "出道");
+        assertThat(result.results().get(0).hits()).containsKeys("郁安", "演員", "出道");
     }
 
     @Test
     void fewMusicPagesAboutAnUnknownPersonAreRankedTogetherWithEntertainmentPages() {
         RelatedPageFinder finder = (terms, topic) -> topic == Topic.MUSIC
-                ? List.of(page("https://w.test/news", "郁方談社會案件",
-                        "郁方 ".repeat(5) + "到法院旁聽。" + "案情".repeat(60) + "延伸閱讀：歌曲 歌手 專輯"))
-                : List.of(page("https://w.test/actor", "郁方 - 百科", "郁方是台灣女演員，主演多部電影與電視劇"));
+                ? List.of(page("https://w.test/news", "郁安談社會案件",
+                        "郁安 ".repeat(5) + "到法院旁聽。" + "案情".repeat(60) + "延伸閱讀：歌曲 歌手 專輯"))
+                : List.of(page("https://w.test/actor", "郁安 - 百科", "郁安是台灣女演員，主演多部電影與電視劇"));
 
-        SearchResult result = search("郁方", finder);
+        SearchResult result = search("郁安", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]");
+        assertThat(finderCalls).containsExactly("MUSIC [郁安]", "ENTERTAINMENT [郁安]");
         assertThat(result.results()).extracting(RankedPage::url)
                 .containsExactly("https://w.test/actor", "https://w.test/news");
     }
@@ -410,28 +410,28 @@ class SearchBandCommandRelatedTest {
     @Test
     void enoughMusicPagesSkipTheEntertainmentSearch() {
         RelatedPageFinder finder = (terms, topic) -> List.of(
-                page("https://w.test/song", "郁方 1", "郁方 的歌曲與專輯 歌手"),
-                page("https://w.test/song2", "郁方 2", "郁方 的歌曲與專輯"),
-                page("https://w.test/song3", "郁方 3", "郁方 的歌曲"));
+                page("https://w.test/song", "郁安 1", "郁安 的歌曲與專輯 歌手"),
+                page("https://w.test/song2", "郁安 2", "郁安 的歌曲與專輯"),
+                page("https://w.test/song3", "郁安 3", "郁安 的歌曲"));
 
-        SearchResult result = search("郁方", finder);
+        SearchResult result = search("郁安", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [郁方]");
+        assertThat(finderCalls).containsExactly("MUSIC [郁安]");
         assertThat(result.results()).extracting(RankedPage::url).hasSize(3).startsWith("https://w.test/song");
     }
 
     @Test
     void splitsChineseKeywordIntoCharactersAsTheLastExternalTry() {
         RelatedPageFinder finder = (terms, topic) -> terms.size() == 2
-                ? List.of(page("https://w.test/fang", "方大同", "方大同是歌手與演員"),
-                        page("https://w.test/place", "地名", "郁 方 都是常見的字"))
+                ? List.of(page("https://w.test/fang", "安大同", "安大同是歌手與演員"),
+                        page("https://w.test/place", "地名", "郁 安 都是常見的字"))
                 : List.of();
 
-        SearchResult result = search("郁方", finder);
+        SearchResult result = search("郁安", finder);
 
-        assertThat(finderCalls).containsExactly("MUSIC [郁方]", "ENTERTAINMENT [郁方]", "ENTERTAINMENT [郁, 方]");
+        assertThat(finderCalls).containsExactly("MUSIC [郁安]", "ENTERTAINMENT [郁安]", "ENTERTAINMENT [郁, 安]");
         assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/fang");
-        assertThat(result.warnings()).containsExactly("找不到完全符合「郁方」的內容，以下只有部分文字相符");
+        assertThat(result.warnings()).containsExactly("找不到完全符合「郁安」的內容，以下只有部分文字相符");
     }
 
     @Test
@@ -516,5 +516,35 @@ class SearchBandCommandRelatedTest {
                 page("https://w.test/other", "其他動畫", "主題曲與歌手介紹")));
 
         assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/title");
+    }
+
+    /** 別人的演唱會頁只提到一次這個名字，但音樂詞很多。 */
+    private static WebTree concertMentioning(String name, int i) {
+        return page("https://w.test/gem" + i, "鄧紫棋演唱會 " + i, "鄧紫棋 演唱會 歌手 歌曲 專輯 主題曲 音樂 ".repeat(8)
+                + "內容".repeat(60) + name + "內容".repeat(60));
+    }
+
+    @Test
+    void knownEntertainersAreSearchedAsEntertainersUnderEitherStageName() {
+        for (String name : List.of("郁方", "郁芳")) {
+            finderCalls.clear();
+            SearchResult result = search(name, (terms, topic) -> topic == Topic.ENTERTAINMENT
+                    ? List.of(concertMentioning("郁方", 1), page("https://w.test/actor", "郁芳 - 維基百科", "郁方，前藝名郁芳，台灣女演員、主持人"))
+                    : List.of(concertMentioning("郁方", 1), concertMentioning("郁方", 2), concertMentioning("郁方", 3)));
+
+            assertThat(finderCalls).containsExactly("ENTERTAINMENT [郁方]");
+            assertThat(result.results().get(0).url()).isEqualTo("https://w.test/actor");
+        }
+    }
+
+    @Test
+    void knownEntertainersWinEvenWhenASeedMentionsSomeoneWithASimilarName() {
+        seedMentions("大港開唱", "林郁方批評樂團主唱");
+
+        SearchResult result = search("郁方", (terms, topic) -> List.of(concertMentioning("郁方", 1),
+                page("https://w.test/actor", "郁芳 - 維基百科", "郁方，前藝名郁芳，台灣女演員、主持人")));
+
+        assertThat(finderCalls).containsExactly("ENTERTAINMENT [郁方]");
+        assertThat(result.results().get(0).url()).isEqualTo("https://w.test/actor");
     }
 }

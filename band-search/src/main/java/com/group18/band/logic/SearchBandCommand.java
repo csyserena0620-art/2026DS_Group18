@@ -10,6 +10,7 @@ import com.group18.band.model.ScoreDetail;
 import com.group18.band.model.SearchResult;
 import com.group18.band.query.EventDates;
 import com.group18.band.query.IntentRanker;
+import com.group18.band.query.KnownEntertainers;
 import com.group18.band.query.PageSignals;
 import com.group18.band.query.QueryIntent;
 import com.group18.band.query.QueryParser;
@@ -174,7 +175,9 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
 
         // 3a. 判斷意圖（演唱會／歌曲／曲風）與實體（樂團名等真正要找的對象）
         QueryIntent intent = QueryIntent.analyze(keywords, WEIGHTS);
-        Topic topic = topicOf(intent.intent());
+        // 已知的演員、主持人（例如「郁方」）直接找演藝頁面，用音樂去找會找到別人的演唱會
+        boolean entertainer = isKnownEntertainer(intent);
+        Topic topic = entertainer ? Topic.ENTERTAINMENT : topicOf(intent.intent());
 
         // 3b. 延伸模式：用這次的查詢到外部搜尋，把找到的頁面也當成種子，和指定網頁一起排名
         List<String> extraSources = new ArrayList<>();
@@ -207,7 +210,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         String notice = null;
 
         // 5. 種子網站沒命中：依序到外部找音樂相關（依意圖）→ 演藝相關 → 拆字後的演藝相關頁面
-        if (ranked.isEmpty() && !keywords.isEmpty()) {
+        if (ranked.isEmpty() && !keywords.isEmpty() && !entertainer) {
             List<WebTree> found = findRelated(keywords, topic);
             ranked = relatedPages(found, keywords, MUSIC_KEYWORDS, 1, null);
             // 名單裡沒有的名字，音樂頁面又很少：可能是演員、主持人（例如「郁方」），演藝頁面也找來一起排
@@ -359,6 +362,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
      *
      * <p>兩輪搜尋：第一輪提到本人的頁面不夠時，改用「實體＋音樂」再搜一次，兩輪合併去重。
      * 第一輪已經是用音樂找、又不是已知的樂團或歌手時（例如演員「郁方」），第二輪改用「實體＋演藝」。
+     * 已知的演藝人員第一輪就是用演藝找，不搜第二輪。
      * 不從網頁挑新詞來搜：音樂網頁裡最常一起出現的是別的樂團名，會把搜尋帶離使用者要找的對象。
      * 每次最多多呼叫 1 次外部搜尋；第一輪完全沒找到、而種子網站也可能沒命中時（延伸模式）不搜第二輪，
      * 因為後面還有音樂、演藝、拆字三層備援。
@@ -379,7 +383,7 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         found = mentioningEntities(found, intent);
         Topic secondTopic = topic == Topic.MUSIC ? Topic.ENTERTAINMENT : Topic.MUSIC;
         if (intent.hasEntities() && found.size() < ENOUGH_PAGES && (!found.isEmpty() || !extended)
-                && (secondTopic == Topic.MUSIC || !isKnownArtist(intent))) {
+                && !isKnownEntertainer(intent) && (secondTopic == Topic.MUSIC || !isKnownArtist(intent))) {
             List<WebTree> second;
             try {
                 second = relatedFinder.find(intent.searchTerms(keywords), secondTopic);
@@ -428,7 +432,13 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
         return intent.entities().stream().allMatch(entity -> SpellingCorrector.defaults().isKnown(entity.text()));
     }
 
-    /** 只輸入名字、而且名單裡沒有：可能是演員等其他藝人，也可能是同名的無關人物。 */
+    /** 只輸入名字，而且全部都是名單裡的演員、主持人等演藝人員。 */
+    private static boolean isKnownEntertainer(QueryIntent intent) {
+        return intent.intent() == SearchIntent.GENERAL && intent.hasEntities()
+                && intent.entities().stream().allMatch(entity -> KnownEntertainers.isKnown(entity.text()));
+    }
+
+    /** 只輸入名字、而且樂團與歌手名單裡沒有：可能是演員等其他藝人，也可能是同名的無關人物。 */
     private static boolean mayBeSomeoneElse(QueryIntent intent) {
         return intent.intent() == SearchIntent.GENERAL && intent.hasEntities() && !isKnownArtist(intent);
     }
@@ -500,7 +510,8 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
             }
         }
 
-        List<RankedPage> scored = rankingService.rank(related, (title, text) -> relatedScore(text, keywords, topicOnly),
+        boolean person = rerankBy != null && isKnownEntertainer(rerankBy);
+        List<RankedPage> scored = rankingService.rank(related, (title, text) -> relatedScore(text, keywords, topicOnly, person),
                 related.size());
         if (rerankBy != null) {
             scored = intentRanker.rerank(scored, rerankBy, related.size(), pageSignals(related, rerankBy));
@@ -532,13 +543,17 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
      * 外部頁面的分數 = min(使用者關鍵字分數, {@link #QUERY_SCORE_CAP}) + 主題關鍵字分數。
      * 使用者關鍵字分數設上限，排序主要看音樂（或演藝）內容多寡；
      * 否則像「寶可夢遊戲機制」這種大量提到寶可夢、卻很少談音樂的頁面會排在「寶可夢動畫音樂列表」前面。
+     *
+     * @param person 找的是名單裡的演藝人員：主題分數不超過關鍵字分數，別人的演唱會頁只提到一次名字時，不會因為音樂詞多而排在前面
      */
-    private ScoreDetail relatedScore(String text, List<Keyword> userKeywords, List<Keyword> topicKeywords) {
+    private ScoreDetail relatedScore(String text, List<Keyword> userKeywords, List<Keyword> topicKeywords,
+                                     boolean person) {
         ScoreDetail query = scorer.score(text, userKeywords);
         ScoreDetail topic = scorer.score(text, topicKeywords);
         Map<String, Integer> hits = new LinkedHashMap<>(query.hits());
         hits.putAll(topic.hits());
-        return new ScoreDetail(Math.min(query.score(), QUERY_SCORE_CAP) + topic.score(), hits);
+        double queryScore = Math.min(query.score(), QUERY_SCORE_CAP);
+        return new ScoreDetail(queryScore + (person ? Math.min(topic.score(), queryScore) : topic.score()), hits);
     }
 
     /**

@@ -128,4 +128,13 @@ class SpellingAdvisorTest {
         assertThat(SpellingAdvisor.isCloseCorrection("茄子旦", "番茄炒蛋")).isFalse();
         assertThat(SpellingAdvisor.isCloseCorrection("蛋", "旦")).isFalse();
     }
+
+    @Test
+    void knownEntertainersAreNeverCorrected() {
+        SpellingAdvisor advisor = new SpellingAdvisor(PARSER, SpellingCorrector.defaults(),
+                query -> java.util.Optional.of("郁安"), WeightTable.defaults());
+
+        assertThat(advisor.advise("郁方")).isEmpty();
+        assertThat(advisor.advise("郁芳")).isEmpty();
+    }
 }

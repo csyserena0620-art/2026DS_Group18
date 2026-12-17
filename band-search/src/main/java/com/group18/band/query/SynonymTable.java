@@ -14,7 +14,8 @@ import java.util.Set;
  * <p>例如查詢「音樂類型」會變成關鍵字「曲風」，計分時網頁裡的「曲風」「音樂類型」「樂風」都算命中「曲風」。
  * 太常見的詞（風格、類型、演出、live）容易誤判，刻意不列入。
  *
- * <p>預設表另外併入 {@link BandAliases} 的樂團別名，例如「Sunset Rollercoaster」「落日飞车」都算成「落日飛車」。
+ * <p>預設表另外併入 {@link BandAliases} 的樂團別名，例如「Sunset Rollercoaster」「落日飞车」都算成「落日飛車」；
+ * 以及 {@link KnownEntertainers} 的舊藝名，例如「郁芳」算成「郁方」。
  */
 public final class SynonymTable {
 
@@ -25,7 +26,7 @@ public final class SynonymTable {
             List.of("樂團", "乐团", "樂隊", "乐队"),
             List.of("售票", "购票", "購票", "門票", "门票", "票券", "訂票", "订票", "搶票", "抢票"));
 
-    private static final List<List<String>> DEFAULT_GROUPS = concat(TERM_GROUPS, BandAliases.load());
+    private static final List<List<String>> DEFAULT_GROUPS = concat(concat(TERM_GROUPS, BandAliases.load()), KnownEntertainers.groups());
 
     /** 長的詞排前面，計次時先比對「代表作品」再比對「代表作」。必須宣告在 DEFAULTS 之前，否則建立預設表時仍是 null。 */
     private static final Comparator<String> LONGEST_FIRST =
@@ -71,7 +72,7 @@ public final class SynonymTable {
         return List.copyOf(all);
     }
 
-    /** 演唱會、成名曲、曲風、樂團、售票五組（含簡體寫法），加上樂團別名字典。 */
+    /** 演唱會、成名曲、曲風、樂團、售票五組（含簡體寫法），加上樂團別名字典與演藝人員的舊藝名。 */
     public static SynonymTable defaults() {
         return DEFAULTS;
     }
