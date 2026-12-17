@@ -85,8 +85,10 @@ public record ScoringRules(String name, int defaultWeight, int maxCountedHits, i
         return useSynonyms ? SynonymTable.defaults() : SynonymTable.none();
     }
 
+    /** 不用同義詞的規則（計畫書基準）也不合併多字團名，照使用者打的空白切詞。 */
     public QueryParser queryParser() {
-        return new QueryParser(weightTable(), synonymTable());
+        return useSynonyms ? new QueryParser(weightTable(), synonymTable())
+                : new QueryParser(weightTable(), synonymTable(), name -> false);
     }
 
     public Scorer scorer() {

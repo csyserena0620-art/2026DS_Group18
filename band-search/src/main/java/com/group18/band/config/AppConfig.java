@@ -188,11 +188,11 @@ public class AppConfig {
         return rules.weightTable();
     }
 
-    /** 依賴 WeightTable，因此也必須延後建立。 */
+    /** 會建立 WeightTable，因此也必須延後建立。 */
     @Bean
     @Lazy
-    public QueryParser queryParser(WeightTable weights, ScoringRules rules) {
-        return new QueryParser(weights, rules.synonymTable());
+    public QueryParser queryParser(ScoringRules rules) {
+        return rules.queryParser();
     }
 
     @Bean

@@ -513,7 +513,11 @@ public final class SearchBandCommand extends AbstractCommand<SearchResult> {
                 break;
             }
             Set<String> hit = page.hits().keySet();
-            boolean mentionsQuery = hit.stream().filter(userTerms::contains).count() >= minQueryHits;
+            // 命中次數只算正文，關鍵字只出現在標題也算有提到
+            boolean mentionsQuery = keywords.stream()
+                    .filter(keyword -> hit.contains(keyword.text())
+                            || intentRanker.textMentionsAll(page.title(), null, List.of(keyword)))
+                    .count() >= minQueryHits;
             boolean mentionsTopic = hit.stream().anyMatch(topicTerms::contains);
             // 同一頁的不同網址（例如鏡像站）標題相同，只留分數最高的那一筆
             if (mentionsQuery && mentionsTopic && isFirstOccurrence(page, seenUrls, seenTitles)) {

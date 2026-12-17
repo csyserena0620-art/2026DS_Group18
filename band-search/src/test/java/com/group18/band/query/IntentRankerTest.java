@@ -83,7 +83,8 @@ class IntentRankerTest {
 
         assertThat(ranker.multiplier(other, intent("周杰倫"))).isEqualTo(1.0);
         assertThat(ranker.coversEntity(List.of(other), intent("周杰倫"))).isFalse();
-        assertThat(ranker.multiplier(other, intent("告五人"))).isEqualTo(IntentRanker.MISSING_ENTITY);
+        // 標題就是告五人：搜尋告五人時算本人的頁面
+        assertThat(ranker.multiplier(other, intent("告五人"))).isEqualTo(IntentRanker.ABOUT_ENTITY);
     }
 
     @Test
@@ -200,5 +201,17 @@ class IntentRankerTest {
         assertThat(IntentRanker.host("https://ZH.Wikipedia.org/wiki/X")).isEqualTo("zh.wikipedia.org");
         assertThat(IntentRanker.host("not a url")).isNull();
         assertThat(IntentRanker.host(null)).isNull();
+    }
+
+    @Test
+    void aBandNamedOnlyInTheTitleIsStillMentioned() {
+        // 售票頁的內文靠 JavaScript 產生，只有標題讀得到團名
+        RankedPage tickets = page(1, "https://w.test/t", "落日飛車 2026 巡迴", 9, Map.of("演唱會", 1));
+        assertThat(ranker.multiplier(tickets, intent("落日飛車 演唱會"))).isEqualTo(IntentRanker.ABOUT_ENTITY);
+
+        // 一個團名在標題、另一個在正文：兩個都有提到，不扣分
+        RankedPage both = page(1, "https://w.test/b", "落日飛車 2026 巡迴", 9, Map.of("告五人", 1));
+        assertThat(ranker.multiplier(both, intent("落日飛車 告五人"))).isEqualTo(1.0);
+        assertThat(ranker.multiplier(both, intent("落日飛車 茄子蛋"))).isEqualTo(IntentRanker.MISSING_ENTITY);
     }
 }

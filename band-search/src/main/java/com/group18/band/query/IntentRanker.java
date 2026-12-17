@@ -241,8 +241,10 @@ public final class IntentRanker {
         return found.size();
     }
 
-    private static boolean mentionsAll(RankedPage page, List<Keyword> entities) {
-        return hitsAtLeast(page.hits(), entities, 1);
+    /** 每個實體都在正文或標題出現；命中次數只算正文，靠 JavaScript 產生內容的售票頁常常只有標題有團名。 */
+    private boolean mentionsAll(RankedPage page, List<Keyword> entities) {
+        return entities.stream().allMatch(entity ->
+                page.hits().getOrDefault(entity.text(), 0) > 0 || titleHasAll(page.title(), List.of(entity)));
     }
 
     private static boolean hitsAtLeast(Map<String, Integer> hits, List<Keyword> entities, int min) {

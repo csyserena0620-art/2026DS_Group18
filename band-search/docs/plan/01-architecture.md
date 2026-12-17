@@ -300,7 +300,7 @@ public final class DecisionTree {
 | `works` 認識代表作 | 無 | `成名曲` |
 | `style` 了解曲風 | 無 | `曲風`；有 `genre` 時再加入 |
 
-`suggestedQuery` = band（含空白時加上 `"..."`）＋ 建議關鍵字，以空白連接。
+`suggestedQuery` = band ＋ 建議關鍵字，以空白連接；band 或曲風含空白時加上 `"..."`。
 
 ### 6.5 logic（A）
 

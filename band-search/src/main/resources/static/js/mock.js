@@ -173,14 +173,14 @@ export async function recommend(req) {
   }
 
   const band = (req.band ?? '').trim();
-  const bandPart = band ? [/\s/.test(band) ? `"${band}"` : band] : [];
+  const quoteIfNeeded = (term) => (/\s/.test(term) && !/["“”＂]/.test(term) ? `"${term}"` : term);
   return {
     status: 200,
     body: {
       complete: true,
       missing: [],
       suggestedKeywords: keywords,
-      suggestedQuery: [...bandPart, ...keywords].join(' '),
+      suggestedQuery: [band, ...keywords].filter(Boolean).map(quoteIfNeeded).join(' '),
       explanation,
     },
   };

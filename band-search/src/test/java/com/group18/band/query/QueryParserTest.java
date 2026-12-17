@@ -78,4 +78,30 @@ class QueryParserTest {
         assertThat(parser.parse(term).keywords()).containsExactly(new Keyword(term, 3));
         assertThat(parser.parse(term + "𠮷𠮷").keywords()).containsExactly(new Keyword(term, 3));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"No Party For Cao Dong", "no party for cao dong"})
+    void joinsTheFiveWordEnglishBandName(String name) {
+        assertThat(parser.parse(name + " 演唱會").keywords()).containsExactly(
+                new Keyword("演唱會", 3), new Keyword("草東沒有派對", 3));
+    }
+
+    @Test
+    void joinsBandNamesThatHaveNoAlias() {
+        assertThat(parser.parse("Tizzy Bac 演唱會").keywords()).containsExactly(
+                new Keyword("tizzy bac", 3), new Keyword("演唱會", 3));
+        // 不是團名的相鄰英文詞仍分開
+        assertThat(parser.terms("tizzy rock")).containsExactly("tizzy", "rock");
+    }
+
+    @Test
+    void everyMultiWordNameFitsInThePhraseLimit() {
+        assertThat(KnownBands.load().keySet())
+                .allMatch(name -> TextNormalizer.normalize(name).split(" ").length <= QueryParser.MAX_PHRASE_WORDS);
+    }
+
+    @Test
+    void proposalRulesDoNotJoinBandNames() {
+        assertThat(ScoringRules.PROPOSAL.queryParser().terms("Tizzy Bac")).containsExactly("tizzy", "bac");
+    }
 }

@@ -508,4 +508,13 @@ class SearchBandCommandRelatedTest {
         assertThat(split).containsExactly(new Keyword("郁", 3), new Keyword("ポ", 2), new Keyword("ケ", 2));
         assertThat(SearchBandCommand.splitCharacters(List.of(new Keyword("郁", 1)))).isEmpty();
     }
+
+    @Test
+    void relatedPagesWithTheQueryOnlyInTheTitleAreKept() {
+        SearchResult result = search("寶可夢", (terms, topic) -> List.of(
+                page("https://w.test/title", "寶可夢動畫", "主題曲與歌手介紹"),
+                page("https://w.test/other", "其他動畫", "主題曲與歌手介紹")));
+
+        assertThat(result.results()).extracting(RankedPage::url).containsExactly("https://w.test/title");
+    }
 }

@@ -5,6 +5,7 @@ import com.group18.band.model.ParsedQuery;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * 將使用者輸入解析為關鍵字清單。負責人：C
@@ -16,6 +17,8 @@ public final class QueryParser {
 
     private final WeightTable weights;
     private final SynonymTable synonyms;
+    /** 是不是已知的樂團或歌手名；用來合併沒加引號的多字團名。 */
+    private final Predicate<String> isKnownName;
     private final QuerySegmenter segmenter = QuerySegmenter.defaults();
 
     /** 使用預設同義詞表。 */
@@ -24,8 +27,14 @@ public final class QueryParser {
     }
 
     public QueryParser(WeightTable weights, SynonymTable synonyms) {
+        this(weights, synonyms, SpellingCorrector.defaults()::isKnown);
+    }
+
+    /** @param isKnownName 相鄰的詞接起來符合時合併成一個詞；計畫書基準不合併，傳入一律為 false 的條件 */
+    QueryParser(WeightTable weights, SynonymTable synonyms, Predicate<String> isKnownName) {
         this.weights = weights;
         this.synonyms = synonyms;
+        this.isKnownName = isKnownName;
     }
 
     /**
@@ -70,12 +79,12 @@ public final class QueryParser {
         return synonyms.canonical(term);
     }
 
-    /** 最多把幾個相鄰的詞合併成一個已知詞組。 */
-    private static final int MAX_PHRASE_WORDS = 4;
+    /** 最多把幾個相鄰的詞合併成一個已知詞組；名單中最長的「No Party For Cao Dong」是 5 個詞。 */
+    static final int MAX_PHRASE_WORDS = 5;
 
     /**
      * 沒加引號的多字英文名，例如「Sunset Rollercoaster 演唱會」：相鄰的詞以空格接起來若是同義詞表（含樂團別名）
-     * 裡的詞，就合併成一個詞，優先合併最長的。
+     * 裡的詞，或是樂團、歌手名單裡的名稱（例如沒有別名的「Tizzy Bac」），就合併成一個詞，優先合併最長的。
      */
     private List<String> joinKnownPhrases(List<String> terms) {
         List<String> joined = new ArrayList<>();
@@ -84,7 +93,8 @@ public final class QueryParser {
             int take = 1;
             for (int n = Math.min(MAX_PHRASE_WORDS, terms.size() - i); n >= 2; n--) {
                 String phrase = String.join(" ", terms.subList(i, i + n));
-                if (!synonyms.canonical(phrase).equals(phrase) || synonyms.variants(phrase).size() > 1) {
+                if (!synonyms.canonical(phrase).equals(phrase) || synonyms.variants(phrase).size() > 1
+                        || isKnownName.test(phrase)) {
                     take = n;
                     break;
                 }

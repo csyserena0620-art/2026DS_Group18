@@ -86,4 +86,19 @@ class DecisionTreeTest {
                         "告五人 演唱會 台灣",
                         "尋找台灣的演唱會與展演資訊。"));
     }
+
+    @Test
+    void quotesGenresContainingWhitespaceOnlyInTheQuery() {
+        Recommendation result = tree.evaluate(new RecommendRequest("style", null, " indie rock ", "Tizzy Bac"));
+
+        assertThat(result.suggestedKeywords()).containsExactly("曲風", "indie rock");
+        assertThat(result.suggestedQuery()).isEqualTo("\"Tizzy Bac\" 曲風 \"indie rock\"");
+    }
+
+    @Test
+    void doesNotQuoteTwice() {
+        Recommendation result = tree.evaluate(new RecommendRequest("style", null, "\"indie rock\"", null));
+
+        assertThat(result.suggestedQuery()).isEqualTo("曲風 \"indie rock\"");
+    }
 }

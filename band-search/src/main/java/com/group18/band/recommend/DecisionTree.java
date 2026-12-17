@@ -85,11 +85,16 @@ public final class DecisionTree {
     private static String suggestedQuery(String band, List<String> keywords) {
         List<String> terms = new ArrayList<>();
         if (band != null && !band.isBlank()) {
-            String trimmedBand = band.trim();
-            boolean containsWhitespace = trimmedBand.codePoints().anyMatch(Character::isWhitespace);
-            terms.add(containsWhitespace ? "\"" + trimmedBand + "\"" : trimmedBand);
+            terms.add(quoteIfNeeded(band.trim()));
         }
-        terms.addAll(keywords);
+        keywords.forEach(keyword -> terms.add(quoteIfNeeded(keyword)));
         return String.join(" ", terms);
+    }
+
+    /** 含空白的詞加上雙引號，搜尋時才不會被拆開；使用者自己加過引號的不重複加。 */
+    private static String quoteIfNeeded(String term) {
+        boolean containsWhitespace = term.codePoints().anyMatch(Character::isWhitespace);
+        boolean quoted = term.codePoints().anyMatch(c -> c == '"' || c == '“' || c == '”' || c == '＂');
+        return containsWhitespace && !quoted ? "\"" + term + "\"" : term;
     }
 }
